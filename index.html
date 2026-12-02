@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>CCC - SLMS · Corpus Christi College</title>
+<link rel="icon" href="crest.png">
+<style>
+:root{--blue:#1f4fa3;--blue2:#183f86;--brown:#5a2e1f;--brown2:#3d1f15;--tint:#f5ede6;--tan:#c8a27a;--gold:#f5b400;--navy:#14254a;--line:#e3d3c4;--ink:#2a211c;--muted:#6b5a4f;--ok:#1e7a3c;--bad:#b3261e;--warn:#a86300}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;color:var(--ink);background:#faf7f3}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;color:var(--navy);margin:0 0 .5em}
+h2{font-size:24px}h3{font-size:18px}
+a{color:var(--blue)}
+button,input,select,textarea{font:inherit}
+.top{background:var(--brown);color:#fff;border-bottom:4px solid var(--gold)}
+.top .in{max-width:1180px;margin:auto;display:flex;align-items:center;gap:12px;padding:10px 18px}
+.top img{width:42px;height:42px}
+.top .t b{display:block;font-family:"Source Serif 4",Georgia,serif;font-size:19px}
+.top .t span{font-size:12px;color:#f1dcc8}
+.top .who{margin-left:auto;text-align:right;font-size:13px}
+.top .who b{display:block;font-size:14px}
+.top .who button{margin-top:4px}
+nav.tabs{background:var(--blue);overflow-x:auto}
+nav.tabs .in{max-width:1180px;margin:auto;display:flex;gap:2px;padding:0 12px}
+nav.tabs button{background:none;border:0;color:#dfe8fb;padding:13px 14px;cursor:pointer;white-space:nowrap;font-weight:600;border-bottom:3px solid transparent}
+nav.tabs button.on{color:#fff;border-bottom-color:var(--gold)}
+nav.tabs button .n{background:var(--gold);color:var(--navy);border-radius:999px;padding:1px 7px;font-size:12px;margin-left:6px}
+main{max-width:1180px;margin:auto;padding:24px 18px 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.stat{border-left:5px solid var(--blue);padding:16px 18px}
+.stat b{display:block;font-size:30px;color:var(--navy)}
+.stat.brown{border-left-color:var(--brown)}.stat.gold{border-left-color:var(--gold)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+.row>label{flex:1 1 180px}
+label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:10px}
+label input,label select,label textarea{display:block;width:100%;margin-top:4px;padding:9px 11px;border:1px solid #cdbbab;border-radius:10px;background:#fff;color:var(--ink);font-weight:400}
+textarea{min-height:90px;resize:vertical}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}
+.btn:hover{background:var(--blue2)}
+.btn.gold{background:var(--gold);color:var(--navy)}
+.btn.brown{background:var(--brown)}
+.btn.ghost{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn.red{background:#fff;color:var(--bad);border:1px solid var(--bad)}
+.btn:disabled{opacity:.55;cursor:wait}
+.top .btn.ghost{background:transparent;color:#fff;border-color:#f1dcc8}
+table{width:100%;border-collapse:collapse;background:#fff}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--tint);color:var(--brown);font-size:13px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;background:var(--tint);color:var(--brown)}
+.pill.submitted{background:#fff4d6;color:var(--warn)}.pill.reviewed{background:#e3f4e8;color:var(--ok)}.pill.needs_changes{background:#fde8e6;color:var(--bad)}
+.pill.lesson_plan{background:#e6eefc;color:var(--blue)}.pill.syllabus{background:#f1e6dd;color:var(--brown)}.pill.resource{background:#fff4d6;color:#7a5600}
+.muted{color:var(--muted);font-size:13px}
+.item{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px;background:#fff}
+.item .h{display:flex;gap:10px;align-items:start;justify-content:space-between;flex-wrap:wrap}
+.item .h b{font-size:16px;color:var(--navy)}
+.item .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.note{background:var(--tint);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px;white-space:pre-wrap}
+.roll td{vertical-align:middle}
+.seg{display:inline-flex;border:1px solid #cdbbab;border-radius:10px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:7px 11px;cursor:pointer;font-weight:700;color:var(--muted)}
+.seg button+button{border-left:1px solid #cdbbab}
+.seg button.on.present{background:var(--ok);color:#fff}.seg button.on.late{background:var(--gold);color:var(--navy)}
+.seg button.on.absent{background:var(--bad);color:#fff}.seg button.on.excused{background:var(--blue);color:#fff}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:none;z-index:50;max-width:90vw}
+#toast.bad{background:var(--bad)}
+.login{max-width:420px;margin:60px auto;text-align:center}
+.login img{width:84px}
+.login .card{text-align:left;border-top:5px solid var(--gold)}
+.secret{font-family:ui-monospace,Menlo,Consolas,monospace;background:#fff4d6;padding:2px 6px;border-radius:6px}
+.sub{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.sub button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;cursor:pointer;font-weight:600;color:var(--brown)}
+.sub button.on{background:var(--brown);color:#fff;border-color:var(--brown)}
+.empty{padding:26px;text-align:center;color:var(--muted);border:2px dashed var(--line);border-radius:14px}
+@media(max-width:640px){.top .t span{display:none}.top .t b{font-size:16px}.top img{width:34px;height:34px}.top .who{font-size:11px}.top .who b{font-size:12px}main{padding:16px 12px 50px}.card{padding:14px}h2{font-size:21px}}
+@media print{.top,nav.tabs,.noprint,#toast{display:none!important}body{background:#fff}.card{border:0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status"></div>
+<script src="capsheet-template.js"></script>
+<script src="capsheet.js"></script>
+<script>
+"use strict";
+/* ---------- settings (publishable key is safe to include; all access is checked in the database) ---------- */
+const API = "https://ktxjbupmjychqfitdsgk.supabase.co";
+const KEY = "sb_publishable_WIZfddKsxfwbr3QkhdqJlw_kAfDk34y";
+const FILES = API + "/functions/v1/slms-files";
+const CATEGORIES = ["Weekly report", "Lesson reflection", "Student concern", "Attendance concern", "Resource request", "Other"];
+const KIND = { lesson_plan: "Lesson plan", syllabus: "Syllabus", resource: "Resource" };
+const STATUS = { submitted: "Waiting for HOD", reviewed: "Reviewed", needs_changes: "Needs changes" };
+const ERR = {
+  bad_login: "Username or password is incorrect.", locked: "Too many tries. Please wait 15 minutes and try again.",
+  not_signed_in: "Your session has ended. Please sign in again.", not_allowed: "You don't have access to that.",
+  not_your_class: "That class or subject isn't assigned to you. Ask the administrator to assign it.",
+  password_too_short: "Passwords must be at least 8 characters.", same_password: "Choose a new password that is different.",
+  file_too_large: "Files must be 20 MB or smaller.", file_type: "That file type isn't allowed. Use PDF, Word, PowerPoint, Excel or images.",
+  cannot_demote_self: "You can't remove your own admin access.", future_date: "You can't take roll for a future date.",
+  duplicate: "That name is already in use.", not_teacher: "Choose a teacher."
+};
+
+/* ---------- state ---------- */
+let S = { token: sessionStorage.getItem("slms_token"), me: null, look: null, tab: null, sub: {} };
+
+/* ---------- helpers ---------- */
+const $ = (sel, el = document) => el.querySelector(sel);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const daysAgo = (n) => { const d = new Date(Date.now() - n * 864e5); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const fmtDate = (s) => s ? new Date(s.length === 10 ? s + "T12:00:00" : s).toLocaleDateString("en-TT", { day: "numeric", month: "short", year: "numeric" }) : "";
+const byId = (list, id) => (list || []).find((x) => x.id === id);
+function toast(msg, bad) { const t = $("#toast"); t.textContent = msg; t.className = bad ? "bad" : ""; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = "none"), 4200); }
+function errText(e) { const m = String(e && e.message || e); for (const k in ERR) if (m.includes(k)) return ERR[k]; if (m.includes("duplicate key")) return ERR.duplicate; return "Something went wrong. Please try again. (" + m.slice(0, 80) + ")"; }
+
+async function rpc(fn, args = {}) {
+  const res = await fetch(`${API}/rest/v1/rpc/${fn}`, {
+    method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" },
+    body: JSON.stringify(S.token && fn !== "slms_login" ? { p_token: S.token, ...args } : args)
+  });
+  const txt = await res.text(); let data = null; try { data = txt ? JSON.parse(txt) : null; } catch { data = txt; }
+  if (!res.ok) {
+    const msg = (data && (data.message || data.error)) || res.statusText;
+    if (String(msg).includes("not_signed_in")) { signOut(true); }
+    throw new Error(msg);
+  }
+  return data;
+}
+async function fileCall(action, body) {
+  const opts = { method: "POST", headers: { "x-slms-token": S.token, apikey: KEY } };
+  if (body instanceof FormData) opts.body = body; else { opts.body = JSON.stringify(body || {}); opts.headers["Content-Type"] = "application/json"; }
+  const res = await fetch(`${FILES}?action=${action}`, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+async function busy(btn, fn) { if (btn) btn.disabled = true; try { return await fn(); } catch (e) { toast(errText(e), true); } finally { if (btn) btn.disabled = false; } }
+
+/* ---------- role helpers ---------- */
+const isStaff = () => ["teacher", "hod", "admin"].includes(S.me?.role);
+const isHod = () => ["hod", "admin"].includes(S.me?.role);
+const isAdmin = () => S.me?.role === "admin";
+const subj = (id) => byId(S.look?.subjects, id);
+const cls = (id) => byId(S.look?.classes, id);
+function myTeaching() { return (S.look?.teaching || []).filter((t) => isAdmin() || t.teacher_id === S.me.id); }
+function mySubjects() {
+  if (isAdmin()) return S.look.subjects;
+  const ids = new Set(myTeaching().map((t) => t.subject_id)); return S.look.subjects.filter((s) => ids.has(s.id));
+}
+function myClasses(subjectId) {
+  if (isAdmin()) return S.look.classes;
+  const ids = new Set(myTeaching().filter((t) => !subjectId || t.subject_id === subjectId).map((t) => t.class_id));
+  if (!subjectId) S.look.classes.forEach((c) => { if (c.form_teacher_id === S.me.id) ids.add(c.id); });
+  return S.look.classes.filter((c) => ids.has(c.id));
+}
+const opt = (v, label, sel) => `<option value="${esc(v)}"${sel ? " selected" : ""}>${esc(label)}</option>`;
+
+/* ---------- shell ---------- */
+function shell(body) {
+  const tabs = tabsFor();
+  $("#app").innerHTML = `
+  <header class="top"><div class="in">
+    <img src="crest.png" alt="">
+    <div class="t"><b>CCC - SLMS</b><span>Corpus Christi College · School Learning Management System</span></div>
+    <div class="who">${S.me ? `<b>${esc(S.me.full_name)}</b>${esc(roleLabel())}<br><button class="btn ghost sm" id="out">Sign out</button>` : ""}</div>
+  </div></header>
+  ${S.me ? `<nav class="tabs"><div class="in">${tabs.map((t) => `<button data-tab="${t.id}" class="${S.tab === t.id ? "on" : ""}">${esc(t.label)}${t.badge ? `<span class="n">${t.badge}</span>` : ""}</button>`).join("")}</div></nav>` : ""}
+  <main id="main">${body || ""}</main>`;
+  $("#out")?.addEventListener("click", () => signOut());
+  document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => go(b.dataset.tab)));
+}
+function roleLabel() {
+  const r = S.me.role;
+  if (r === "student") return S.me.class ? "Student · " + S.me.class.name : "Student";
+  if (r === "hod") return "Head of Department · " + (S.me.department || "");
+  if (r === "admin") return "Administrator";
+  return "Teacher" + (S.me.department ? " · " + S.me.department : "");
+}
+function tabsFor() {
+  const r = S.me?.role, t = [];
+  if (r === "student") return [{ id: "learn", label: "My Lessons" }, { id: "mymarks", label: "My Marks" }, { id: "myroll", label: "My Attendance" }, { id: "account", label: "Account" }];
+  t.push({ id: "home", label: "Dashboard" }, { id: "plans", label: "Lesson Plans" }, { id: "res", label: "Syllabus & Resources" },
+    { id: "roll", label: "Take Roll" }, { id: "report", label: "Roll Reports" }, { id: "cap", label: "CAP Marks" }, { id: "fb", label: "Feedback to HOD" });
+  if (isHod()) t.push({ id: "review", label: "HOD Review", badge: S.badge || "" });
+  if (isAdmin()) t.push({ id: "admin", label: "Admin" });
+  t.push({ id: "account", label: "Account" });
+  return t;
+}
+function go(tab) { S.tab = tab; shell(`<p class="muted">Loading…</p>`); const f = VIEWS[tab]; Promise.resolve(f && f()).catch((e) => toast(errText(e), true)); }
+function signOut(expired) {
+  if (S.token && !expired) rpc("slms_logout").catch(() => {});
+  sessionStorage.removeItem("slms_token"); S = { token: null, me: null, look: null, tab: null, sub: {} };
+  viewLogin(); if (expired) toast(ERR.not_signed_in, true);
+}
+
+/* ---------- sign in ---------- */
+function viewLogin() {
+  $("#app").innerHTML = `<div class="login"><img src="crest.png" alt="Corpus Christi College crest">
+    <h1>CCC - SLMS</h1><p class="muted">Lesson plans, syllabus, resources and class roll for Corpus Christi College staff and students.</p>
+    <form class="card" id="lf"><label>Username<input name="u" autocomplete="username" required autocapitalize="none" spellcheck="false"></label>
+    <label>Password<input name="p" type="password" autocomplete="current-password" required></label>
+    <button class="btn" style="width:100%">Sign in</button>
+    <p class="muted" style="margin:12px 0 0">Forgot your password? Ask your form teacher, HOD or the school's IT administrator to reset it.</p></form>
+    <p class="muted"><a href="https://corpuschristicollege.edu.tt/" target="_top">← Back to the school website</a></p></div>`;
+  $("#lf").addEventListener("submit", (e) => {
+    e.preventDefault(); const f = e.target;
+    busy(f.querySelector("button"), async () => {
+      const r = await rpc("slms_login", { p_username: f.u.value, p_password: f.p.value });
+      S.token = r.token; sessionStorage.setItem("slms_token", r.token); S.me = r.user; await start();
+    });
+  });
+}
+async function start() {
+  if (!S.me) S.me = await rpc("slms_me");
+  if (S.me.must_change) return viewAccount(true);
+  S.look = await rpc("slms_lookups");
+  if (isHod()) { const s = await rpc("slms_hod_summary"); S.badge = (s.plans_to_review + s.feedback_open) || ""; }
+  go(S.tab || (S.me.role === "student" ? "learn" : "home"));
+}
+
+/* ---------- account ---------- */
+function viewAccount(forced) {
+  shell(`<div class="card" style="max-width:520px">
+    <h2>${forced ? "Choose your own password" : "Account"}</h2>
+    ${forced ? `<p>Welcome, ${esc(S.me.full_name)}. You signed in with a temporary password. Please choose your own password to continue.</p>` : `<p class="muted">Signed in as <b>${esc(S.me.username)}</b>.</p>`}
+    <form id="pf"><label>Current ${forced ? "(temporary) " : ""}password<input type="password" name="o" required autocomplete="current-password"></label>
+    <label>New password (at least 8 characters)<input type="password" name="n" required minlength="8" autocomplete="new-password"></label>
+    <label>Type the new password again<input type="password" name="n2" required minlength="8" autocomplete="new-password"></label>
+    <button class="btn">Save password</button></form></div>`);
+  $("#pf").addEventListener("submit", (e) => {
+    e.preventDefault(); const f = e.target;
+    if (f.n.value !== f.n2.value) return toast("The two new passwords don't match.", true);
+    busy(f.querySelector("button"), async () => {
+      await rpc("slms_change_password", { p_old: f.o.value, p_new: f.n.value });
+      toast("Password saved."); S.me.must_change = false; if (forced) await start(); else f.reset();
+    });
+  });
+}
+
+/* ---------- dashboard (staff) ---------- */
+async function viewHome() {
+  const [plans, fb, sum] = await Promise.all([rpc("slms_resources", { p_kind: "lesson_plan" }), rpc("slms_feedback"), isHod() ? rpc("slms_hod_summary") : null]);
+  const mine = plans.filter((p) => p.mine);
+  const t = myTeaching();
+  const rowsT = t.map((x) => `<tr><td>${esc(cls(x.class_id)?.name)}</td><td>${esc(subj(x.subject_id)?.name)}</td>
+     <td><button class="btn sm" data-roll="${x.class_id}|${x.subject_id}">Take roll</button></td></tr>`).join("");
+  shell(`<h2>Good day, ${esc(S.me.full_name)}</h2>
+   <div class="grid" style="margin-bottom:18px">
+     <div class="card stat"><b>${mine.length}</b>Lesson plans submitted</div>
+     <div class="card stat brown"><b>${mine.filter((p) => p.review_status === "needs_changes").length}</b>Plans needing changes</div>
+     <div class="card stat gold"><b>${fb.filter((f) => f.mine && f.hod_reply).length}</b>HOD replies to your feedback</div>
+     ${sum ? `<div class="card stat"><b>${sum.plans_to_review}</b>Plans for you to review · ${sum.feedback_open} feedback open</div>` : ""}
+   </div>
+   <div class="card"><h3>My classes</h3>${t.length ? `<div class="tw"><table><tr><th>Class</th><th>Subject</th><th></th></tr>${rowsT}</table></div>` : `<div class="empty">No classes are assigned to you yet. The administrator assigns classes and subjects in the Admin tab.</div>`}</div>
+   <div class="card"><h3>Quick actions</h3><div class="row">
+     <button class="btn" data-go="plans">Upload a lesson plan</button><button class="btn brown" data-go="res">Share a resource</button>
+     <button class="btn gold" data-go="roll">Take roll</button><button class="btn ghost" data-go="fb">Send feedback to HOD</button></div></div>`);
+  document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => { S.sub.edit = null; S.sub.newForm = b.dataset.go === "plans" || b.dataset.go === "res"; go(b.dataset.go, true); }));
+  document.querySelectorAll("[data-roll]").forEach((b) => b.addEventListener("click", () => { const [c, s] = b.dataset.roll.split("|"); S.sub.roll = { c, s, d: today() }; go("roll"); }));
+}
+
+/* ---------- resources & lesson plans ---------- */
+function resourceForm(kind, r) {
+  const subs = mySubjects();
+  if (!subs.length) return `<div class="empty">You need a class and subject assigned before you can upload. Ask the administrator.</div>`;
+  const sId = r?.subject_id || subs[0].id;
+  return `<form class="card" id="rf"><h3>${r ? "Edit" : "New"} ${kind === "lesson_plan" ? "lesson plan" : "syllabus or resource"}</h3>
+   <div class="row">
+     ${kind === "lesson_plan" ? `<input type="hidden" name="kind" value="lesson_plan">` :
+      `<label>Type<select name="kind">${opt("syllabus", "Syllabus", r?.kind === "syllabus")}${opt("resource", "Resource / notes / worksheet", r?.kind !== "syllabus")}</select></label>`}
+     <label>Subject<select name="subject">${subs.map((s) => opt(s.id, s.name, s.id === sId)).join("")}</select></label>
+     <label>Class<select name="cls"></select></label>
+     ${kind === "lesson_plan" ? `<label>Week of<input type="date" name="week" value="${esc(r?.week_of || today())}"></label>` : ""}
+   </div>
+   <label>Title<input name="title" required maxlength="200" value="${esc(r?.title)}" placeholder="${kind === "lesson_plan" ? "e.g. Fractions – adding unlike denominators" : "e.g. Form 1 Mathematics syllabus 2026–2027"}"></label>
+   <label>${kind === "lesson_plan" ? "Objectives / notes" : "Description (students see this)"}<textarea name="desc">${esc(r?.description)}</textarea></label>
+   <div class="row"><label>Link (optional) – OneDrive, Teams, YouTube…<input name="url" type="url" placeholder="https://" value="${esc(r?.url)}"></label>
+   <label>File (optional, up to 20 MB)${r?.has_file ? ` <span class="muted">– current: ${esc(r.file_name)}</span>` : ""}<input type="file" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.rtf,.odt,.odp,.ods,.png,.jpg,.jpeg,.gif,.webp,.mp3,.m4a"></label></div>
+   <div class="row"><button class="btn">${r ? "Save changes" : kind === "lesson_plan" ? "Submit lesson plan" : "Share with students"}</button>
+   <button type="button" class="btn ghost" id="rfc">Cancel</button></div>
+   ${kind === "lesson_plan" ? `<p class="muted">Lesson plans go to your Head of Department for review. Students never see lesson plans.</p>` : `<p class="muted">Students in the chosen class (or the whole form) see this when they sign in.</p>`}
+  </form>`;
+}
+function wireResourceForm(kind, r, reload) {
+  const f = $("#rf"); if (!f) return;
+  const fillClasses = () => {
+    const sid = f.subject.value, list = myClasses(sid);
+    const forms = [...new Set(list.map((c) => c.form))].sort();
+    f.cls.innerHTML = list.map((c) => opt(c.id, c.name, r?.class_id === c.id)).join("") +
+      (kind === "lesson_plan" ? "" : forms.map((n) => opt("form:" + n, "Whole of Form " + n, !r?.class_id && r?.form === n)).join(""));
+  };
+  fillClasses(); f.subject.addEventListener("change", fillClasses);
+  $("#rfc").addEventListener("click", () => { S.sub.newForm = false; S.sub.edit = null; reload(); });
+  f.addEventListener("submit", (e) => {
+    e.preventDefault();
+    busy(f.querySelector("button"), async () => {
+      let path = null, name = null; const file = f.file.files[0];
+      if (file) {
+        if (file.size > 20 * 1024 * 1024) throw new Error("file_too_large");
+        const fd = new FormData(); fd.append("file", file); const up = await fileCall("upload", fd); path = up.path; name = up.name;
+      }
+      const c = f.cls.value || ""; const isForm = c.startsWith("form:");
+      await rpc("slms_save_resource", {
+        p_id: r?.id || null, p_subject: f.subject.value, p_class: isForm || !c ? null : c, p_form: isForm ? Number(c.slice(5)) : null,
+        p_kind: f.kind.value, p_title: f.title.value, p_description: f.desc.value, p_week: f.week ? f.week.value || null : null,
+        p_url: f.url.value || null, p_file_path: path, p_file_name: name
+      });
+      toast(kind === "lesson_plan" ? "Lesson plan submitted to your HOD." : "Shared with students.");
+      S.sub.newForm = false; S.sub.edit = null; reload();
+    });
+  });
+}
+function resourceItem(r, opts = {}) {
+  const where = r.class || ("Form " + r.form);
+  return `<div class="item"><div class="h"><div><span class="pill ${r.kind}">${KIND[r.kind]}</span> <b>${esc(r.title)}</b>
+     <div class="muted">${esc(r.subject)} · ${esc(where)}${r.week_of ? " · Week of " + fmtDate(r.week_of) : ""} · ${esc(r.teacher)} · ${fmtDate(r.created_at)}</div></div>
+     ${r.kind === "lesson_plan" && r.review_status ? `<span class="pill ${r.review_status}">${STATUS[r.review_status]}</span>` : ""}</div>
+   ${r.description ? `<div class="note">${esc(r.description)}</div>` : ""}
+   ${r.hod_comment ? `<div class="note"><b>HOD comment:</b> ${esc(r.hod_comment)}</div>` : ""}
+   <div class="acts">${r.url ? `<a class="btn sm ghost" href="${esc(r.url)}" target="_blank" rel="noopener">Open link</a>` : ""}
+     ${r.has_file ? `<button class="btn sm" data-file="${r.id}">Open ${esc(r.file_name || "file")}</button>` : ""}
+     ${opts.review ? `<button class="btn sm gold" data-review="${r.id}">Review</button>` : ""}
+     ${r.mine || (isAdmin() && opts.manage) ? `<button class="btn sm ghost" data-edit="${r.id}">Edit</button><button class="btn sm red" data-del="${r.id}">Delete</button>` : ""}</div>
+   ${opts.review ? `<form class="noprint" data-rv="${r.id}" style="display:none;margin-top:10px"><label>Comment for the teacher<textarea name="c">${esc(r.hod_comment)}</textarea></label>
+     <div class="row"><button class="btn sm" name="s" value="reviewed">Mark reviewed</button><button class="btn sm red" name="s" value="needs_changes">Needs changes</button></div></form>` : ""}
+  </div>`;
+}
+function wireItems(list, reload) {
+  document.querySelectorAll("[data-file]").forEach((b) => b.addEventListener("click", () => busy(b, async () => {
+    const w = window.open("", "_blank"); const { url } = await fileCall("url", { id: b.dataset.file });
+    if (w) w.location = url; else location.href = url;
+  })));
+  document.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
+    if (!confirm("Delete this item? This can't be undone.")) return;
+    busy(b, async () => { await fileCall("delete", { id: b.dataset.del }); toast("Deleted."); reload(); });
+  }));
+  document.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => { S.sub.edit = byId(list, b.dataset.edit); reload(); window.scrollTo(0, 0); }));
+  document.querySelectorAll("[data-review]").forEach((b) => b.addEventListener("click", () => { const f = $(`[data-rv="${b.dataset.review}"]`); f.style.display = f.style.display === "none" ? "block" : "none"; }));
+  document.querySelectorAll("[data-rv]").forEach((f) => f.addEventListener("submit", (e) => {
+    e.preventDefault(); const st = e.submitter?.value || "reviewed";
+    busy(e.submitter, async () => { await rpc("slms_review_lesson", { p_id: f.dataset.rv, p_status: st, p_comment: f.c.value }); toast("Review saved."); reload(); });
+  }));
+}
+async function viewPlans() {
+  const list = (await rpc("slms_resources", { p_kind: "lesson_plan" })).filter((p) => p.mine);
+  const form = S.sub.edit?.kind === "lesson_plan" ? resourceForm("lesson_plan", S.sub.edit) : S.sub.newForm ? resourceForm("lesson_plan") : "";
+  shell(`<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>My lesson plans</h2>${form ? "" : `<button class="btn" id="new">+ New lesson plan</button>`}</div>
+    ${form}${list.length ? list.map((r) => resourceItem(r)).join("") : `<div class="empty">No lesson plans yet.</div>`}`);
+  $("#new")?.addEventListener("click", () => { S.sub.newForm = true; viewPlans(); });
+  wireResourceForm("lesson_plan", S.sub.edit, viewPlans); wireItems(list, viewPlans);
+}
+async function viewRes() {
+  const all = await rpc("slms_resources");
+  const list = all.filter((r) => r.kind !== "lesson_plan");
+  const form = S.sub.edit && S.sub.edit.kind !== "lesson_plan" ? resourceForm("res", S.sub.edit) : S.sub.newForm ? resourceForm("res") : "";
+  shell(`<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>Syllabus &amp; resources</h2>${form ? "" : `<button class="btn" id="new">+ Share syllabus or resource</button>`}</div>
+    ${form}${list.length ? list.map((r) => resourceItem(r, { manage: true })).join("") : `<div class="empty">Nothing shared yet.</div>`}`);
+  $("#new")?.addEventListener("click", () => { S.sub.newForm = true; viewRes(); });
+  wireResourceForm("res", S.sub.edit, viewRes); wireItems(list, viewRes);
+}
+
+/* ---------- roll ---------- */
+async function viewRoll() {
+  const classes = myClasses();
+  if (!classes.length) return shell(`<h2>Take roll</h2><div class="empty">No classes are assigned to you yet.</div>`);
+  const st = S.sub.roll || { c: classes[0].id, s: "", d: today() };
+  const subsFor = (cid) => isAdmin() ? S.look.subjects : S.look.subjects.filter((s) => myTeaching().some((t) => t.class_id === cid && t.subject_id === s.id));
+  shell(`<h2>Take roll</h2><div class="card noprint"><div class="row">
+     <label>Class<select id="rc">${classes.map((c) => opt(c.id, c.name, c.id === st.c)).join("")}</select></label>
+     <label>Subject / period<select id="rs"></select></label>
+     <label>Date<input type="date" id="rd" value="${esc(st.d)}" max="${today()}"></label>
+     <button class="btn" id="rl">Load class list</button></div></div><div id="rollbox"></div>`);
+  const fillS = () => { const cid = $("#rc").value; const cl = cls(cid);
+    $("#rs").innerHTML = (cl?.form_teacher_id === S.me.id || isAdmin() ? opt("", "Morning register (form teacher)", !st.s) : "") +
+      subsFor(cid).map((s) => opt(s.id, s.name, s.id === st.s)).join(""); };
+  fillS(); $("#rc").addEventListener("change", fillS);
+  const load = async () => {
+    S.sub.roll = { c: $("#rc").value, s: $("#rs").value, d: $("#rd").value };
+    if (!S.sub.roll.d) return toast("Pick a date.", true);
+    const rows = await rpc("slms_class_roll", { p_class: S.sub.roll.c, p_subject: S.sub.roll.s || null, p_day: S.sub.roll.d });
+    const box = $("#rollbox");
+    if (!rows.length) { box.innerHTML = `<div class="empty">No students are in this class yet. The administrator adds students in Admin → Import students.</div>`; return; }
+    const taken = rows.some((r) => r.status);
+    box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(cls(S.sub.roll.c)?.name)} · ${esc(subj(S.sub.roll.s)?.name || "Morning register")} · ${fmtDate(S.sub.roll.d)}</h3>
+      <span class="pill">${taken ? "Already taken – saving will update it" : "Not taken yet"}</span></div>
+      <p class="noprint"><button class="btn sm gold" id="allp">Mark everyone present</button> <span class="muted">Then change anyone who is late, absent or excused.</span></p>
+      <div class="tw"><table class="roll"><tr><th>#</th><th>Student</th><th>Status</th><th>Note</th></tr>
+      ${rows.map((r, i) => `<tr data-sid="${r.student_id}"><td>${i + 1}</td><td>${esc(r.full_name)}</td><td><div class="seg">
+        ${["present", "late", "absent", "excused"].map((s) => `<button type="button" class="${s}${r.status === s ? " on" : ""}" data-s="${s}" title="${s}">${s[0].toUpperCase()}</button>`).join("")}</div></td>
+        <td><input class="nt" value="${esc(r.note)}" maxlength="200" style="width:100%;padding:6px 8px;border:1px solid #cdbbab;border-radius:8px"></td></tr>`).join("")}</table></div>
+      <p class="muted">P = present · L = late · A = absent · E = excused</p>
+      <div class="row noprint"><button class="btn" id="rsave">Save roll</button><button class="btn ghost" onclick="print()">Print</button><span class="muted" id="rcount"></span></div></div>`;
+    const count = () => { const n = { present: 0, late: 0, absent: 0, excused: 0, none: 0 };
+      box.querySelectorAll("tr[data-sid]").forEach((tr) => { const on = tr.querySelector("button.on"); n[on ? on.dataset.s : "none"]++; });
+      $("#rcount").textContent = `${n.present} present · ${n.late} late · ${n.absent} absent · ${n.excused} excused${n.none ? ` · ${n.none} not marked` : ""}`; };
+    box.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => { b.parentNode.querySelectorAll("button").forEach((x) => x.classList.remove("on")); b.classList.add("on"); count(); }));
+    $("#allp").addEventListener("click", () => { box.querySelectorAll(".seg").forEach((sg) => { sg.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.s === "present")); }); count(); });
+    count();
+    $("#rsave").addEventListener("click", (e) => {
+      const out = []; let missing = 0;
+      box.querySelectorAll("tr[data-sid]").forEach((tr) => { const on = tr.querySelector("button.on"); if (!on) { missing++; return; }
+        out.push({ student_id: tr.dataset.sid, status: on.dataset.s, note: tr.querySelector(".nt").value }); });
+      if (missing && !confirm(`${missing} student(s) are not marked. Save the others anyway?`)) return;
+      busy(e.target, async () => { const n = await rpc("slms_save_roll", { p_class: S.sub.roll.c, p_subject: S.sub.roll.s || null, p_day: S.sub.roll.d, p_rows: out }); toast(`Roll saved for ${n} students.`); load(); });
+    });
+  };
+  $("#rl").addEventListener("click", (e) => busy(e.target, load));
+  if (S.sub.roll) busy(null, load);
+}
+async function viewReport() {
+  const classes = isHod() ? S.look.classes : myClasses();
+  if (!classes.length) return shell(`<h2>Roll reports</h2><div class="empty">No classes are assigned to you yet.</div>`);
+  const st = S.sub.rep || { c: classes[0].id, f: daysAgo(30), t: today() };
+  shell(`<h2>Roll reports</h2><div class="card noprint"><div class="row">
+    <label>Class<select id="pc">${classes.map((c) => opt(c.id, c.name, c.id === st.c)).join("")}</select></label>
+    <label>From<input type="date" id="pf" value="${st.f}"></label><label>To<input type="date" id="pt" value="${st.t}"></label>
+    <button class="btn" id="pg">Show report</button></div></div><div id="repbox"></div>`);
+  const run = async () => {
+    S.sub.rep = { c: $("#pc").value, f: $("#pf").value, t: $("#pt").value };
+    const r = await rpc("slms_roll_report", { p_class: S.sub.rep.c, p_from: S.sub.rep.f, p_to: S.sub.rep.t });
+    const pct = (s) => s.total ? Math.round(((s.present + s.late) / s.total) * 100) + "%" : "–";
+    $("#repbox").innerHTML = `<div class="card"><h3>${esc(cls(S.sub.rep.c)?.name)} · ${fmtDate(S.sub.rep.f)} to ${fmtDate(S.sub.rep.t)}</h3>
+      <div class="tw"><table><tr><th>Student</th><th>Present</th><th>Late</th><th>Absent</th><th>Excused</th><th>Attendance</th></tr>
+      ${r.students.map((s) => `<tr><td>${esc(s.full_name)}</td><td>${s.present}</td><td>${s.late}</td><td>${s.absent}</td><td>${s.excused}</td><td><b>${pct(s)}</b></td></tr>`).join("") || `<tr><td colspan="6">No students.</td></tr>`}</table></div>
+      <h3 style="margin-top:18px">Rolls taken</h3><div class="tw"><table><tr><th>Date</th><th>Subject / period</th><th>Taken by</th><th>Here</th></tr>
+      ${r.sessions.map((x) => `<tr><td>${fmtDate(x.day)}</td><td>${esc(x.subject || "Morning register")}</td><td>${esc(x.taken_by)}</td><td>${x.here} of ${x.total}</td></tr>`).join("") || `<tr><td colspan="4">No rolls in this period.</td></tr>`}</table></div>
+      <div class="row noprint" style="margin-top:12px"><button class="btn ghost" id="csv">Download CSV</button><button class="btn ghost" onclick="print()">Print</button></div></div>`;
+    $("#csv").addEventListener("click", () => {
+      const lines = [["Student", "Present", "Late", "Absent", "Excused", "Attendance %"]].concat(r.students.map((s) => [s.full_name, s.present, s.late, s.absent, s.excused, pct(s)]));
+      const blob = new Blob([lines.map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n")], { type: "text/csv" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `roll-${cls(S.sub.rep.c)?.name}-${S.sub.rep.f}-to-${S.sub.rep.t}.csv`.replace(/\s+/g, "-"); a.click();
+    });
+  };
+  $("#pg").addEventListener("click", (e) => busy(e.target, run));
+  if (S.sub.rep) busy(null, run);
+}
+
+/* ---------- CAP marks (school CAP Sheet) ---------- */
+function termOptions() {
+  const d = new Date(), y = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1, out = [];
+  [y, y - 1].forEach((yr) => [1, 2, 3].forEach((t) => out.push(`${yr}-${yr + 1} Term ${t}`)));
+  return out;
+}
+function currentTerm() { const m = new Date().getMonth(), y = m >= 8 ? new Date().getFullYear() : new Date().getFullYear() - 1;
+  return `${y}-${y + 1} Term ${m >= 8 ? 1 : m <= 3 ? 2 : 3}`; }
+const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
+async function viewCap() {
+  const pairs = isHod()
+    ? (S.look.teaching || []).filter((t) => isAdmin() || t.teacher_id === S.me.id || subj(t.subject_id)?.department === S.me.department)
+    : myTeaching();
+  const uniq = []; const seen = new Set();
+  pairs.forEach((t) => { const k = t.class_id + "|" + t.subject_id; if (!seen.has(k)) { seen.add(k); uniq.push(t); } });
+  uniq.sort((a, b) => (cls(a.class_id)?.name || "").localeCompare(cls(b.class_id)?.name || "") || (subj(a.subject_id)?.name || "").localeCompare(subj(b.subject_id)?.name || ""));
+  if (!uniq.length) return shell(`<h2>CAP marks</h2><div class="empty">No classes are assigned to you yet.</div>`);
+  const st = S.sub.cap || { k: uniq[0].class_id + "|" + uniq[0].subject_id, term: currentTerm() };
+  shell(`<h2>CAP marks</h2><p class="muted">Uses the school CAP Sheet: four CAP assignments and the exam, each out of 100. AVG = total of the four CAPs ÷ 4. OVERALL = 20% CAP + 80% exam. A pass is 50 or more.</p>
+    <div class="card noprint"><div class="row">
+    <label>Class and subject<select id="ck">${uniq.map((t) => opt(t.class_id + "|" + t.subject_id, `${cls(t.class_id)?.name} – ${subj(t.subject_id)?.name}`, t.class_id + "|" + t.subject_id === st.k)).join("")}</select></label>
+    <label>Term<select id="ct">${termOptions().map((t) => opt(t, t, t === st.term)).join("")}</select></label>
+    <button class="btn" id="cl">Open CAP sheet</button>
+    <button class="btn ghost" id="cblank" type="button">Blank CAP Sheet</button></div></div><div id="capbox"></div>`);
+  const load = async () => {
+    S.sub.cap = { k: $("#ck").value, term: $("#ct").value };
+    const [c, s] = S.sub.cap.k.split("|");
+    const data = await rpc("slms_cap_sheet", { p_class: c, p_subject: s, p_term: S.sub.cap.term });
+    const rows = data.rows; const box = $("#capbox");
+    if (!rows.length) { box.innerHTML = `<div class="empty">No students are in this class yet.</div>`; return; }
+    const cell = (r, k) => `<input type="number" min="0" max="100" step="0.5" inputmode="decimal" data-k="${k}" value="${r[k] ?? ""}" style="width:72px;padding:6px;border:1px solid #cdbbab;border-radius:8px;text-align:center">`;
+    box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(cls(c)?.name)} · ${esc(subj(s)?.name)} · ${esc(S.sub.cap.term)}</h3>
+      ${rows.length > CapSheet.MAX ? `<span class="pill needs_changes">${rows.length} students – the Excel sheet holds ${CapSheet.MAX}</span>` : ""}</div>
+      <div class="tw"><table id="capt"><tr><th>Name</th><th>CAP 1</th><th>CAP 2</th><th>CAP 3</th><th>CAP 4</th><th style="background:#fff4d6">AVG</th><th>EXAM</th><th>OVERALL</th></tr>
+      <tr class="muted"><td><i>Out of</i></td><td>100</td><td>100</td><td>100</td><td>100</td><td>100</td><td>100</td><td>100</td></tr>
+      ${rows.map((r) => `<tr data-sid="${r.student_id}"><td>${esc(r.full_name)}</td>${["cap1", "cap2", "cap3", "cap4"].map((k) => `<td>${cell(r, k)}</td>`).join("")}
+        <td class="avg" style="background:#fff8e1;font-weight:700"></td><td>${cell(r, "exam")}</td><td class="ov" style="font-weight:700"></td></tr>`).join("")}</table></div>
+      <div class="grid" id="capstats" style="margin-top:14px"></div>
+      <div class="row noprint" style="margin-top:12px"><button class="btn" id="csave">Save marks</button><button class="btn gold" id="cxl">Download CAP Sheet (Excel)</button><button class="btn ghost" onclick="print()">Print</button>
+      <span class="muted">Leave a box empty if the assignment wasn't submitted.</span></div></div>`;
+    const read = () => [...box.querySelectorAll("tr[data-sid]")].map((tr) => {
+      const o = { student_id: tr.dataset.sid, full_name: tr.cells[0].textContent };
+      tr.querySelectorAll("input").forEach((i) => { const v = i.value.trim(); o[i.dataset.k] = v === "" ? null : Math.max(0, Math.min(100, Number(v))); });
+      return o; });
+    const calc = () => {
+      const all = read();
+      box.querySelectorAll("tr[data-sid]").forEach((tr, i) => { const r = all[i], ov = CapSheet.overall(r);
+        tr.querySelector(".avg").textContent = f1(CapSheet.capAvg(r)); const o = tr.querySelector(".ov"); o.textContent = f1(ov); o.style.color = ov >= 50 ? "var(--ok)" : "var(--bad)"; });
+      const s = CapSheet.stats(all);
+      $("#capstats").innerHTML = `<div class="card stat"><b>${s.passed} / ${s.n}</b>Passed (${Math.round(s.pct * 100)}%)</div>
+        <div class="card stat gold"><b>${f1(s.avg)}</b>Average overall grade</div>
+        <div class="card stat brown"><b>${f1(s.minCap)} · ${f1(s.minExam)} · ${f1(s.minOverall)}</b>Lowest CAP · exam · overall</div>
+        <div class="card stat"><b>${s.missing} / ${s.n * 4}</b>Assignments not submitted</div>`;
+      return all;
+    };
+    box.querySelectorAll("input").forEach((i) => i.addEventListener("input", calc)); calc();
+    $("#csave").addEventListener("click", (e) => { const all = calc();
+      if (all.some((r) => ["cap1", "cap2", "cap3", "cap4", "exam"].some((k) => r[k] !== null && (isNaN(r[k]))))) return toast("Marks must be numbers from 0 to 100.", true);
+      busy(e.target, async () => { const n = await rpc("slms_save_cap", { p_class: c, p_subject: s, p_term: S.sub.cap.term, p_rows: all.map(({ full_name, ...x }) => x) }); toast(`Marks saved for ${n} students.`); }); });
+    $("#cxl").addEventListener("click", () => {
+      const all = calc(); if (all.length > CapSheet.MAX) toast(`Only the first ${CapSheet.MAX} students fit on the CAP Sheet.`, true);
+      busy($("#cxl"), async () => {
+        const blob = await CapSheet.build({ className: cls(c)?.name, subject: subj(s)?.name, term: S.sub.cap.term, teacher: S.me.full_name }, all.slice(0, CapSheet.MAX));
+        saveBlob(blob, `CAP-Sheet-${cls(c)?.name}-${subj(s)?.name}-${S.sub.cap.term}.xlsx`.replace(/[^\w.\-]+/g, "-"));
+      });
+    });
+  };
+  $("#cl").addEventListener("click", (e) => busy(e.target, load));
+  $("#cblank").addEventListener("click", (e) => busy(e.target, async () => saveBlob(await CapSheet.blank(), "Blank-CapSheet.xlsx")));
+  busy(null, load);
+}
+function saveBlob(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+async function viewMyMarks() {
+  const rows = await rpc("slms_my_cap");
+  shell(`<h2>My marks</h2><div class="card"><p class="muted">CAP assignments and exam marks out of 100. OVERALL = 20% CAP average + 80% exam. A pass is 50 or more.</p>
+    <div class="tw"><table><tr><th>Term</th><th>Subject</th><th>CAP 1</th><th>CAP 2</th><th>CAP 3</th><th>CAP 4</th><th>AVG</th><th>EXAM</th><th>OVERALL</th></tr>
+    ${rows.map((r) => `<tr><td>${esc(r.term)}</td><td>${esc(r.subject)}</td>${["cap1", "cap2", "cap3", "cap4"].map((k) => `<td>${r[k] ?? "–"}</td>`).join("")}
+      <td>${f1(CapSheet.capAvg(r))}</td><td>${r.exam ?? "–"}</td><td><b style="color:${CapSheet.overall(r) >= 50 ? "var(--ok)" : "var(--bad)"}">${r.exam == null ? "–" : f1(CapSheet.overall(r))}</b></td></tr>`).join("") || `<tr><td colspan="9">No marks yet.</td></tr>`}</table></div></div>`);
+}
+
+/* ---------- feedback ---------- */
+function fbItem(f) {
+  return `<div class="item"><div class="h"><div><span class="pill">${esc(f.category)}</span> <b>${esc(f.mine ? "You" : f.teacher)}</b> → ${esc(f.department)} HOD
+     <div class="muted">${[f.class, f.subject].filter(Boolean).map(esc).join(" · ")}${f.class || f.subject ? " · " : ""}${fmtDate(f.created_at)}</div></div>
+     <span class="pill ${f.hod_reply ? "reviewed" : "submitted"}">${f.hod_reply ? "Replied" : "Waiting"}</span></div>
+   <div class="note">${esc(f.body)}</div>
+   ${f.hod_reply ? `<div class="note" style="background:#e6eefc"><b>${esc(f.replied_by)}:</b> ${esc(f.hod_reply)}</div>` : ""}
+   ${f.can_reply ? `<form class="noprint" data-fr="${f.id}" style="margin-top:10px"><label>${f.hod_reply ? "Update reply" : "Reply"}<textarea name="r" style="min-height:60px">${esc(f.hod_reply)}</textarea></label><button class="btn sm">Send reply</button></form>` : ""}
+  </div>`;
+}
+function wireFb(reload) {
+  document.querySelectorAll("[data-fr]").forEach((f) => f.addEventListener("submit", (e) => {
+    e.preventDefault(); busy(f.querySelector("button"), async () => { await rpc("slms_reply_feedback", { p_id: f.dataset.fr, p_reply: f.r.value }); toast("Reply sent."); reload(); });
+  }));
+}
+async function viewFb() {
+  const list = (await rpc("slms_feedback")).filter((f) => f.mine);
+  const depts = S.look.departments.length ? S.look.departments : [S.me.department || "General"];
+  shell(`<h2>Feedback to HOD</h2><form class="card" id="ff"><div class="row">
+     <label>Department<select name="d">${depts.map((d) => opt(d, d, d === S.me.department)).join("")}</select></label>
+     <label>Type<select name="c">${CATEGORIES.map((c) => opt(c, c)).join("")}</select></label>
+     <label>Class (optional)<select name="k">${opt("", "—")}${myClasses().map((c) => opt(c.id, c.name)).join("")}</select></label>
+     <label>Subject (optional)<select name="s">${opt("", "—")}${mySubjects().map((s) => opt(s.id, s.name)).join("")}</select></label></div>
+     <label>Message<textarea name="b" required maxlength="5000" placeholder="e.g. Form 2 Joy completed the fractions unit; 4 students need extra support…"></textarea></label>
+     <button class="btn">Send to HOD</button><p class="muted">Only the Head of the chosen department and the administrator can read this.</p></form>
+     <h3>Sent</h3>${list.length ? list.map(fbItem).join("") : `<div class="empty">You haven't sent any feedback yet.</div>`}`);
+  $("#ff").addEventListener("submit", (e) => {
+    e.preventDefault(); const f = e.target;
+    busy(f.querySelector("button"), async () => { await rpc("slms_send_feedback", { p_department: f.d.value, p_category: f.c.value, p_class: f.k.value || null, p_subject: f.s.value || null, p_body: f.b.value }); toast("Sent to your HOD."); viewFb(); });
+  });
+}
+
+/* ---------- HOD review ---------- */
+async function viewReview() {
+  const tab = S.sub.rev || "plans";
+  const [plans, fb, sum] = await Promise.all([rpc("slms_resources", { p_kind: "lesson_plan" }), rpc("slms_feedback"), rpc("slms_hod_summary")]);
+  S.badge = (sum.plans_to_review + sum.feedback_open) || "";
+  const others = plans.filter((p) => !p.mine || isAdmin());
+  const filt = S.sub.revf || "submitted";
+  const shown = others.filter((p) => filt === "all" || p.review_status === filt);
+  const inbox = fb.filter((f) => !f.mine);
+  shell(`<h2>HOD review${S.me.department ? " · " + esc(S.me.department) : ""}</h2>
+    <div class="grid" style="margin-bottom:16px"><div class="card stat gold"><b>${sum.plans_to_review}</b>Lesson plans waiting</div>
+    <div class="card stat brown"><b>${sum.feedback_open}</b>Feedback without a reply</div><div class="card stat"><b>${sum.rolls_today}</b>Rolls taken today</div></div>
+    <div class="sub"><button data-rt="plans" class="${tab === "plans" ? "on" : ""}">Lesson plans</button><button data-rt="fb" class="${tab === "fb" ? "on" : ""}">Teacher feedback</button></div>
+    ${tab === "plans" ? `<div class="sub">${[["submitted", "Waiting"], ["needs_changes", "Needs changes"], ["reviewed", "Reviewed"], ["all", "All"]].map(([k, l]) => `<button data-rf="${k}" class="${filt === k ? "on" : ""}">${l}</button>`).join("")}</div>
+      ${shown.length ? shown.map((r) => resourceItem(r, { review: true })).join("") : `<div class="empty">No lesson plans here.</div>`}`
+    : inbox.length ? inbox.map(fbItem).join("") : `<div class="empty">No feedback from teachers yet.</div>`}`);
+  document.querySelectorAll("[data-rt]").forEach((b) => b.addEventListener("click", () => { S.sub.rev = b.dataset.rt; viewReview(); }));
+  document.querySelectorAll("[data-rf]").forEach((b) => b.addEventListener("click", () => { S.sub.revf = b.dataset.rf; viewReview(); }));
+  wireItems(others, viewReview); wireFb(viewReview);
+}
+
+/* ---------- student ---------- */
+async function viewLearn() {
+  const list = await rpc("slms_resources");
+  const bySub = {}; list.forEach((r) => (bySub[r.subject] = bySub[r.subject] || []).push(r));
+  const names = Object.keys(bySub).sort();
+  const pick = S.sub.ls && bySub[S.sub.ls] ? S.sub.ls : "";
+  shell(`<h2>My lessons${S.me.class ? " · " + esc(S.me.class.name) : ""}</h2>
+    ${names.length ? `<div class="sub"><button data-ls="" class="${!pick ? "on" : ""}">All subjects</button>${names.map((n) => `<button data-ls="${esc(n)}" class="${pick === n ? "on" : ""}">${esc(n)}</button>`).join("")}</div>
+    ${(pick ? [pick] : names).map((n) => `<div class="card"><h3>${esc(n)}</h3>${bySub[n].sort((a, b) => (a.kind === "syllabus" ? -1 : 1) - (b.kind === "syllabus" ? -1 : 1)).map((r) => resourceItem(r)).join("")}</div>`).join("")}`
+    : `<div class="empty">Your teachers haven't shared anything yet. Check back soon, and keep using Microsoft Teams for classwork.</div>`}`);
+  document.querySelectorAll("[data-ls]").forEach((b) => b.addEventListener("click", () => { S.sub.ls = b.dataset.ls; viewLearn(); }));
+  wireItems(list, viewLearn);
+}
+async function viewMyRoll() {
+  const rows = await rpc("slms_my_attendance");
+  const n = (s) => rows.filter((r) => r.status === s).length;
+  shell(`<h2>My attendance</h2><div class="grid" style="margin-bottom:16px">
+    <div class="card stat"><b>${n("present")}</b>Present</div><div class="card stat gold"><b>${n("late")}</b>Late</div>
+    <div class="card stat brown"><b>${n("absent")}</b>Absent</div><div class="card stat"><b>${n("excused")}</b>Excused</div></div>
+    <div class="card"><p class="muted">Last 120 days. If something looks wrong, speak to your form teacher.</p><div class="tw"><table><tr><th>Date</th><th>Subject / period</th><th>Status</th><th>Note</th></tr>
+    ${rows.map((r) => `<tr><td>${fmtDate(r.day)}</td><td>${esc(r.subject || "Morning register")}</td><td>${esc(r.status[0].toUpperCase() + r.status.slice(1))}</td><td>${esc(r.note)}</td></tr>`).join("") || `<tr><td colspan="4">No attendance recorded yet.</td></tr>`}</table></div></div>`);
+}
+
+/* ---------- admin ---------- */
+function showSecrets(title, rows) {
+  const box = document.createElement("div");
+  box.className = "card"; box.style.borderTop = "5px solid var(--gold)";
+  box.innerHTML = `<h3>${esc(title)}</h3><p class="muted noprint">These temporary passwords are shown <b>once</b>. Print or copy them now and give each person their own. Everyone must choose a new password the first time they sign in.</p>
+    <div class="tw"><table><tr><th>Name</th><th>Username</th><th>Temporary password</th></tr>${rows.map((r) => `<tr><td>${esc(r.full_name || "")}</td><td>${esc(r.username)}</td><td><span class="secret">${esc(r.temp_password)}</span></td></tr>`).join("")}</table></div>
+    <p class="muted">Sign in at: ccctss.github.io/slms</p>
+    <div class="row noprint"><button class="btn ghost" onclick="print()">Print</button><button class="btn" id="secok">Done</button></div>`;
+  $("#main").prepend(box); window.scrollTo(0, 0);
+  $("#secok").addEventListener("click", () => box.remove());
+}
+async function viewAdmin() {
+  const tab = S.sub.adm || "users";
+  const users = await rpc("slms_admin_users"); S.look = await rpc("slms_lookups");
+  const staff = users.filter((u) => u.role !== "student");
+  const depts = S.look.departments;
+  const tabs = [["users", "Staff accounts"], ["students", "Students"], ["classes", "Classes"], ["subjects", "Subjects"], ["assign", "Teaching assignments"]];
+  let body = "";
+  if (tab === "users" || tab === "students") {
+    const isStu = tab === "students";
+    const list = users.filter((u) => isStu ? u.role === "student" : u.role !== "student");
+    const fc = S.sub.stuc || "";
+    const shown = isStu && fc ? list.filter((u) => u.class_id === fc) : list;
+    body = `${isStu ? `<form class="card" id="imp"><h3>Import students into a class</h3><div class="row"><label>Class<select name="c" required>${opt("", "Choose…")}${S.look.classes.map((c) => opt(c.id, c.name)).join("")}</select></label></div>
+        <label>Student names – one per line (copy a column from Excel)<textarea name="n" required placeholder="Anna Joseph&#10;Keisha Ali&#10;…"></textarea></label>
+        <button class="btn">Create student accounts</button> <span class="muted">Usernames are made from the names, e.g. anna.joseph.</span></form>` :
+      `<form class="card" id="nu"><h3>Add a staff member</h3><div class="row">
+        <label>Full name<input name="f" required placeholder="Ms. Tisha Cox"></label><label>Username<input name="u" required pattern="[a-z0-9._-]{3,40}" placeholder="tisha.cox" autocapitalize="none"></label>
+        <label>Role<select name="r">${opt("teacher", "Teacher")}${opt("hod", "Head of Department")}${opt("admin", "Administrator")}</select></label>
+        <label>Department<input name="d" list="dl" placeholder="Mathematics & Science"><datalist id="dl">${depts.map((d) => opt(d, d)).join("")}</datalist></label></div>
+        <button class="btn">Create account</button></form>`}
+      <div class="card"><div class="row" style="justify-content:space-between"><h3>${isStu ? "Students" : "Staff"} (${shown.length})</h3>
+      ${isStu ? `<label style="max-width:240px">Filter by class<select id="stuc">${opt("", "All classes")}${S.look.classes.map((c) => opt(c.id, c.name, c.id === fc)).join("")}</select></label>` : ""}</div>
+      <div class="tw"><table><tr><th>Name</th><th>Username</th><th>${isStu ? "Class" : "Role · Department"}</th><th>Status</th><th></th></tr>
+      ${shown.map((u) => `<tr><td>${esc(u.full_name)}</td><td>${esc(u.username)}</td><td>${isStu ? esc(cls(u.class_id)?.name || "—") : esc({ teacher: "Teacher", hod: "HOD", admin: "Admin" }[u.role]) + (u.department ? " · " + esc(u.department) : "")}</td>
+        <td>${u.active ? (u.must_change ? `<span class="pill submitted">Not signed in yet</span>` : `<span class="pill reviewed">Active</span>`) : `<span class="pill needs_changes">Disabled</span>`}</td>
+        <td style="white-space:nowrap"><button class="btn sm ghost" data-eu="${u.id}">Edit</button> <button class="btn sm ghost" data-rp="${u.id}">Reset password</button></td></tr>`).join("") || `<tr><td colspan="5">None yet.</td></tr>`}</table></div></div>`;
+  } else if (tab === "classes") {
+    body = `<form class="card" id="nc"><h3>Add a class</h3><div class="row"><label>Class name<input name="n" required placeholder="1 Hope"></label>
+      <label>Form<select name="f">${[1, 2, 3, 4, 5, 6].map((n) => opt(n, "Form " + n)).join("")}</select></label>
+      <label>Form teacher (optional)<select name="t">${opt("", "—")}${staff.map((u) => opt(u.id, u.full_name)).join("")}</select></label></div><button class="btn">Add class</button></form>
+      <div class="card"><div class="tw"><table><tr><th>Class</th><th>Form</th><th>Form teacher</th><th>Students</th><th></th></tr>
+      ${S.look.classes.map((c) => `<tr><td>${esc(c.name)}</td><td>${c.form}</td><td><select data-ft="${c.id}">${opt("", "—")}${staff.map((u) => opt(u.id, u.full_name, u.id === c.form_teacher_id)).join("")}</select></td>
+        <td>${users.filter((u) => u.class_id === c.id && u.role === "student").length}</td><td><button class="btn sm red" data-dc="${c.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="5">No classes yet.</td></tr>`}</table></div></div>`;
+  } else if (tab === "subjects") {
+    body = `<form class="card" id="ns"><h3>Add a subject</h3><div class="row"><label>Subject<input name="n" required placeholder="Mathematics"></label>
+      <label>Department<input name="d" required list="dl2" placeholder="Mathematics & Science"><datalist id="dl2">${depts.map((d) => opt(d, d)).join("")}</datalist></label></div><button class="btn">Add subject</button>
+      <p class="muted">HODs see lesson plans and feedback for the subjects in their department.</p></form>
+      <div class="card"><div class="tw"><table><tr><th>Subject</th><th>Department</th><th></th></tr>
+      ${S.look.subjects.map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(s.department)}</td><td style="white-space:nowrap"><button class="btn sm ghost" data-es="${s.id}">Rename / move</button> <button class="btn sm red" data-ds="${s.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="3">No subjects yet.</td></tr>`}</table></div></div>`;
+  } else {
+    const teachers = staff.filter((u) => u.active);
+    body = `<form class="card" id="na"><h3>Assign a teacher to a class and subject</h3><div class="row">
+      <label>Teacher<select name="t" required>${opt("", "Choose…")}${teachers.map((u) => opt(u.id, u.full_name)).join("")}</select></label>
+      <label>Class<select name="c" required>${opt("", "Choose…")}${S.look.classes.map((c) => opt(c.id, c.name)).join("")}</select></label>
+      <label>Subject<select name="s" required>${opt("", "Choose…")}${S.look.subjects.map((s) => opt(s.id, s.name)).join("")}</select></label></div><button class="btn">Assign</button></form>
+      <div class="card"><div class="tw"><table><tr><th>Teacher</th><th>Class</th><th>Subject</th><th></th></tr>
+      ${S.look.teaching.map((t) => ({ t, u: byId(users, t.teacher_id) })).sort((a, b) => (a.u?.full_name || "").localeCompare(b.u?.full_name || ""))
+        .map(({ t, u }) => `<tr><td>${esc(u?.full_name)}</td><td>${esc(cls(t.class_id)?.name)}</td><td>${esc(subj(t.subject_id)?.name)}</td><td><button class="btn sm red" data-da="${t.id}">Remove</button></td></tr>`).join("") || `<tr><td colspan="4">No assignments yet.</td></tr>`}</table></div></div>`;
+  }
+  shell(`<h2>Admin</h2><div class="sub">${tabs.map(([k, l]) => `<button data-at="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div>${body}`);
+  document.querySelectorAll("[data-at]").forEach((b) => b.addEventListener("click", () => { S.sub.adm = b.dataset.at; viewAdmin(); }));
+  const reload = () => viewAdmin();
+  $("#stuc")?.addEventListener("change", (e) => { S.sub.stuc = e.target.value; reload(); });
+  $("#nu")?.addEventListener("submit", (e) => { e.preventDefault(); const f = e.target; busy(f.querySelector("button"), async () => {
+    const r = await rpc("slms_admin_save_user", { p_id: null, p_username: f.u.value, p_full_name: f.f.value, p_role: f.r.value, p_department: f.d.value, p_class_id: null, p_active: true });
+    await reload(); showSecrets("New staff account", [{ full_name: f.f.value, ...r }]); }); });
+  $("#imp")?.addEventListener("submit", (e) => { e.preventDefault(); const f = e.target; busy(f.querySelector("button"), async () => {
+    const r = await rpc("slms_admin_import_students", { p_class_id: f.c.value, p_names: f.n.value });
+    S.sub.stuc = f.c.value; await reload(); showSecrets(`${r.length} student accounts for ${cls(f.c.value)?.name}`, r); }); });
+  $("#nc")?.addEventListener("submit", (e) => { e.preventDefault(); const f = e.target; busy(f.querySelector("button"), async () => {
+    await rpc("slms_admin_save_class", { p_id: null, p_name: f.n.value, p_form: Number(f.f.value), p_form_teacher: f.t.value || null }); toast("Class added."); reload(); }); });
+  $("#ns")?.addEventListener("submit", (e) => { e.preventDefault(); const f = e.target; busy(f.querySelector("button"), async () => {
+    await rpc("slms_admin_save_subject", { p_id: null, p_name: f.n.value, p_department: f.d.value }); toast("Subject added."); reload(); }); });
+  $("#na")?.addEventListener("submit", (e) => { e.preventDefault(); const f = e.target; busy(f.querySelector("button"), async () => {
+    await rpc("slms_admin_assign", { p_teacher: f.t.value, p_class: f.c.value, p_subject: f.s.value }); toast("Assigned."); reload(); }); });
+  document.querySelectorAll("[data-ft]").forEach((s) => s.addEventListener("change", () => { const c = cls(s.dataset.ft);
+    busy(null, async () => { await rpc("slms_admin_save_class", { p_id: c.id, p_name: c.name, p_form: c.form, p_form_teacher: s.value || null }); toast("Form teacher saved."); reload(); }); }));
+  const del = (attr, kind, msg) => document.querySelectorAll(`[${attr}]`).forEach((b) => b.addEventListener("click", () => {
+    if (!confirm(msg)) return; busy(b, async () => { await rpc("slms_admin_delete", { p_kind: kind, p_id: b.getAttribute(attr) }); toast("Removed."); reload(); }); }));
+  del("data-dc", "class", "Delete this class? Its roll records and assignments are deleted too. Students stay but lose their class.");
+  del("data-ds", "subject", "Delete this subject? Its lesson plans, resources and assignments are deleted too.");
+  del("data-da", "teaching", "Remove this assignment?");
+  document.querySelectorAll("[data-es]").forEach((b) => b.addEventListener("click", () => { const s = subj(b.dataset.es);
+    const n = prompt("Subject name", s.name); if (n === null) return; const d = prompt("Department", s.department); if (d === null) return;
+    busy(b, async () => { await rpc("slms_admin_save_subject", { p_id: s.id, p_name: n, p_department: d }); toast("Saved."); reload(); }); }));
+  document.querySelectorAll("[data-rp]").forEach((b) => b.addEventListener("click", () => { const u = byId(users, b.dataset.rp);
+    if (!confirm(`Reset the password for ${u.full_name}? They will get a new temporary password.`)) return;
+    busy(b, async () => { const r = await rpc("slms_admin_reset_password", { p_user: u.id }); showSecrets("Password reset", [{ full_name: u.full_name, ...r }]); }); }));
+  document.querySelectorAll("[data-eu]").forEach((b) => b.addEventListener("click", () => editUser(byId(users, b.dataset.eu), reload)));
+}
+function editUser(u, reload) {
+  const box = document.createElement("form"); box.className = "card"; box.style.borderTop = "5px solid var(--blue)";
+  box.innerHTML = `<h3>Edit ${esc(u.full_name)}</h3><div class="row">
+    <label>Full name<input name="f" required value="${esc(u.full_name)}"></label><label>Username<input name="u" required value="${esc(u.username)}"></label>
+    <label>Role<select name="r">${[["student", "Student"], ["teacher", "Teacher"], ["hod", "Head of Department"], ["admin", "Administrator"]].map(([k, l]) => opt(k, l, k === u.role)).join("")}</select></label>
+    <label>Department<input name="d" value="${esc(u.department)}"></label>
+    <label>Class (students)<select name="c">${opt("", "—")}${S.look.classes.map((c) => opt(c.id, c.name, c.id === u.class_id)).join("")}</select></label>
+    <label>Status<select name="a">${opt("1", "Active", u.active)}${opt("0", "Disabled (can't sign in)", !u.active)}</select></label></div>
+    <div class="row"><button class="btn">Save</button><button type="button" class="btn ghost" id="eux">Cancel</button></div>`;
+  $("#main").prepend(box); window.scrollTo(0, 0);
+  $("#eux").addEventListener("click", () => box.remove());
+  box.addEventListener("submit", (e) => { e.preventDefault(); busy(box.querySelector("button"), async () => {
+    await rpc("slms_admin_save_user", { p_id: u.id, p_username: box.u.value, p_full_name: box.f.value, p_role: box.r.value, p_department: box.d.value, p_class_id: box.c.value || null, p_active: box.a.value === "1" });
+    toast("Saved."); reload(); }); });
+}
+
+const VIEWS = { home: viewHome, plans: viewPlans, res: viewRes, roll: viewRoll, report: viewReport, fb: viewFb, review: viewReview,
+  admin: viewAdmin, learn: viewLearn, myroll: viewMyRoll, cap: viewCap, mymarks: viewMyMarks, account: () => viewAccount(false) };
+const _go = go; go = function (tab, keep) { if (tab !== S.tab && !keep) { S.sub.newForm = false; S.sub.edit = null; } _go(tab); };
+
+/* ---------- boot ---------- */
+if (S.token) start().catch(() => signOut(true)); else viewLogin();
+</script>
+</body>
+</html>

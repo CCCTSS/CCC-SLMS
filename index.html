@@ -88,6 +88,7 @@ th{background:var(--tint);color:var(--brown);font-size:13px}
 @media print{.top,nav.tabs,.noprint,#toast{display:none!important}body{background:#fff}.card{border:0}
  .rep{page-break-after:always;break-after:page;box-shadow:none;margin:0;padding:0;max-width:none}.rep:last-child{page-break-after:auto}
  body.printone .rep:not(.pick){display:none}}
+.enl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 14px;margin:8px 0 14px}.enl label{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:400}.enl input{width:auto}tr.sel td{background:#fff6dc}
 </style>
 </head>
 <body>
@@ -160,6 +161,9 @@ const isHod = () => ["hod", "admin"].includes(S.me?.role);
 const isAdmin = () => S.me?.role === "admin";
 const subj = (id) => byId(S.look?.subjects, id);
 const cls = (id) => byId(S.look?.classes, id);
+const emptyRoster = (sid) => { const x = subj(sid); return sid && x && !x.core
+  ? `No students have been added to the ${esc(x.name)} subject class yet. The administrator adds them in Admin → Subject classes.`
+  : `No students are in this class yet.`; };
 function myTeaching() { return (S.look?.teaching || []).filter((t) => isAdmin() || t.teacher_id === S.me.id); }
 function mySubjects() {
   if (isAdmin()) return S.look.subjects;
@@ -429,7 +433,7 @@ async function viewRoll() {
     if (!S.sub.roll.d) return toast("Pick a date.", true);
     const rows = await rpc("slms_class_roll", { p_class: S.sub.roll.c, p_subject: S.sub.roll.s || null, p_day: S.sub.roll.d });
     const box = $("#rollbox");
-    if (!rows.length) { box.innerHTML = `<div class="empty">No students are in this class yet. The administrator adds students in Admin → Import students.</div>`; return; }
+    if (!rows.length) { box.innerHTML = `<div class="empty">${emptyRoster(S.sub.roll.s)}</div>`; return; }
     const taken = rows.some((r) => r.status);
     box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(cls(S.sub.roll.c)?.name)} · ${esc(subj(S.sub.roll.s)?.name || "Morning register")} · ${fmtDate(S.sub.roll.d)}</h3>
       <span class="pill">${taken ? "Attendance already recorded – saving will update it" : "Attendance not yet recorded"}</span></div>
@@ -518,7 +522,7 @@ async function viewCap() {
     const [c, s] = S.sub.cap.k.split("|");
     const data = await rpc("slms_cap_sheet", { p_class: c, p_subject: s, p_term: S.sub.cap.term });
     const rows = data.rows; const box = $("#capbox");
-    if (!rows.length) { box.innerHTML = `<div class="empty">No students are in this class yet.</div>`; return; }
+    if (!rows.length) { box.innerHTML = `<div class="empty">${emptyRoster(s)}</div>`; return; }
     const cell = (r, k) => `<input type="number" min="0" max="100" step="0.5" inputmode="decimal" data-k="${k}" value="${r[k] ?? ""}" style="width:72px;padding:6px;border:1px solid #cdbbab;border-radius:8px;text-align:center">`;
     box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(cls(c)?.name)} · ${esc(subj(s)?.name)} · ${esc(S.sub.cap.term)}</h3>
       ${rows.length > CapSheet.MAX ? `<span class="pill needs_changes">${rows.length} students – the Excel sheet holds ${CapSheet.MAX}</span>` : ""}</div>
@@ -676,7 +680,7 @@ async function viewAdmin() {
   const users = await rpc("slms_admin_users"); S.look = await rpc("slms_lookups");
   const staff = users.filter((u) => u.role !== "student");
   const depts = S.look.departments;
-  const tabs = [["users", "Staff accounts"], ["students", "Students"], ["classes", "Classes"], ["subjects", "Subjects"], ["assign", "Teaching assignments"], ["check", "Attendance check"], ["backup", "Backup & data"]];
+  const tabs = [["users", "Staff accounts"], ["students", "Students"], ["classes", "Classes"], ["subjects", "Subjects"], ["enrol", "Subject classes"], ["assign", "Teaching assignments"], ["check", "Attendance check"], ["backup", "Backup & data"]];
   let body = "";
   if (tab === "users" || tab === "students") {
     const isStu = tab === "students";
@@ -708,8 +712,10 @@ async function viewAdmin() {
     body = `<form class="card" id="ns"><h3>Add a subject</h3><div class="row"><label>Subject<input name="n" required placeholder="Mathematics"></label>
       <label>Department<input name="d" required list="dl2" placeholder="Mathematics & Science"><datalist id="dl2">${depts.map((d) => opt(d, d)).join("")}</datalist></label></div><button class="btn">Add subject</button>
       <p class="muted">HODs see lesson plans and feedback for the subjects in their department.</p></form>
-      <div class="card"><div class="tw"><table><tr><th>Subject</th><th>Department</th><th></th></tr>
-      ${S.look.subjects.map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(s.department)}</td><td style="white-space:nowrap"><button class="btn sm ghost" data-es="${s.id}">Rename / move</button> <button class="btn sm red" data-ds="${s.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="3">No subjects yet.</td></tr>`}</table></div></div>`;
+      <div class="card"><p class="muted" style="margin-top:0">Tick <b>Whole class</b> for subjects every student in a class takes (Mathematics, English, Social Studies, Religious Instruction). Other subjects list only the students added in Subject classes.</p><div class="tw"><table><tr><th>Subject</th><th>Department</th><th>Whole class</th><th></th></tr>
+      ${S.look.subjects.map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(s.department)}</td><td><input type="checkbox" data-core="${s.id}" style="width:auto"${s.core ? " checked" : ""}></td><td style="white-space:nowrap"><button class="btn sm ghost" data-es="${s.id}">Rename / move</button> <button class="btn sm red" data-ds="${s.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="4">No subjects yet.</td></tr>`}</table></div></div>`;
+  } else if (tab === "enrol") {
+    body = await enrolBody();
   } else if (tab === "check") {
     body = await adminCheckBody(users);
   } else if (tab === "backup") {
@@ -735,6 +741,10 @@ async function viewAdmin() {
   document.querySelectorAll("[data-at]").forEach((b) => b.addEventListener("click", () => { S.sub.adm = b.dataset.at; viewAdmin(); }));
   const reload = () => viewAdmin();
   wireAdminCheck(reload);
+  wireEnrol(reload);
+  document.querySelectorAll("[data-core]").forEach((c) => c.addEventListener("change", () => busy(null, async () => {
+    await rpc("slms_admin_set_core", { p_subject: c.dataset.core, p_core: c.checked }); subj(c.dataset.core).core = c.checked;
+    toast(c.checked ? "Every student in the class now takes this subject." : "Only students added in Subject classes take this subject."); })));
   $("#bk")?.addEventListener("click", (e) => busy(e.target, async () => { const d = await downloadBackup(); toast(`Backup downloaded: ${d.users.length} people, ${d.attendance.length} attendance records, ${d.cap_marks.length} CAP mark rows.`); }));
   $("#stuc")?.addEventListener("change", (e) => { S.sub.stuc = e.target.value; reload(); });
   $("#nu")?.addEventListener("submit", (e) => { e.preventDefault(); const f = e.target; busy(f.querySelector("button"), async () => {
@@ -781,6 +791,45 @@ function editUser(u, reload) {
     await rpc("slms_admin_save_user", { p_id: u.id, p_username: box.u.value, p_full_name: box.f.value, p_role: box.r.value, p_department: box.d.value, p_class_id: box.c.value || null, p_active: box.a.value === "1" });
     if (u.role !== "student") await rpc("slms_admin_set_dean", { p_user: u.id, p_forms: [...box.querySelectorAll("[name=dn]:checked")].map((x) => Number(x.value)) });
     toast("Saved."); reload(); }); });
+}
+
+/* ---------- admin: subject classes ---------- */
+async function enrolBody() {
+  const st = S.sub.enrol = S.sub.enrol || {};
+  const classes = S.look.classes;
+  if (!st.c || !cls(st.c)) st.c = classes[0]?.id;
+  if (!st.c) return `<div class="card"><div class="empty">Add classes first.</div></div>`;
+  const d = st.data = await rpc("slms_admin_enrolment", { p_class: st.c });
+  if (!d.subjects.some((x) => x.id === st.s)) st.s = (d.subjects.find((x) => !x.core) || d.subjects[0])?.id;
+  const n = d.students.length;
+  const list = d.subjects.map((x) => `<tr class="${x.id === st.s ? "sel" : ""}"><td><button class="btn sm ghost" data-es2="${x.id}">${esc(x.name)}</button></td><td>${esc(x.teachers || "—")}</td>
+    <td>${x.core ? `<span class="pill reviewed">Whole class · ${n}</span>` : x.enrolled.length ? `<b>${x.enrolled.length}</b> of ${n}` : `<span class="pill needs_changes">No students yet</span>`}</td></tr>`).join("");
+  const cur = d.subjects.find((x) => x.id === st.s);
+  let pick = "";
+  if (cur && cur.core) pick = `<div class="card"><h3>${esc(cur.name)}</h3><p>Every student in ${esc(cls(st.c).name)} takes this subject, so all ${n} students are on its attendance register and CAP sheet automatically. To change that, untick <b>Whole class</b> in Admin → Subjects.</p></div>`;
+  else if (cur) { const on = new Set(cur.enrolled);
+    pick = `<form class="card" id="enf"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${esc(cur.name)} · ${esc(cls(st.c).name)}</h3>
+      <div class="row" style="gap:6px"><button type="button" class="btn sm ghost" id="enall">Add whole class</button><button type="button" class="btn sm ghost" id="ennone">Clear</button></div></div>
+      <p class="muted">Tick the students who take ${esc(cur.name)}. Only ticked students appear on its attendance register and CAP sheet. <span id="encount"></span></p>
+      <div class="enl">${d.students.map((u) => `<label><input type="checkbox" name="st" value="${u.id}"${on.has(u.id) ? " checked" : ""}> ${esc(u.full_name)}</label>`).join("") || `<div class="empty">No students in this class.</div>`}</div>
+      <button class="btn">Save subject class</button></form>`; }
+  return `<div class="card"><div class="row" style="align-items:flex-end"><label style="max-width:260px">Class<select id="enc">${classes.map((c) => opt(c.id, c.name, c.id === st.c)).join("")}</select></label>
+    <p class="muted" style="margin:0 0 8px">${n} students. Subjects come from the teaching assignments for this class.</p></div>
+    <div class="tw"><table><tr><th>Subject</th><th>Teacher</th><th>Students</th></tr>${list || `<tr><td colspan="3">No subjects are assigned to this class yet. Add them in Teaching assignments.</td></tr>`}</table></div></div>${pick}`;
+}
+function wireEnrol(reload) {
+  const st = S.sub.enrol; if (!st || !$("#enc")) return;
+  $("#enc").addEventListener("change", (e) => { st.c = e.target.value; st.s = null; reload(); });
+  document.querySelectorAll("[data-es2]").forEach((b) => b.addEventListener("click", () => { st.s = b.dataset.es2; reload(); }));
+  const f = $("#enf"); if (!f) return;
+  const boxes = [...f.querySelectorAll("[name=st]")];
+  const count = () => { $("#encount").textContent = `${boxes.filter((b) => b.checked).length} of ${boxes.length} ticked.`; };
+  boxes.forEach((b) => b.addEventListener("change", count)); count();
+  $("#enall").addEventListener("click", () => { boxes.forEach((b) => (b.checked = true)); count(); });
+  $("#ennone").addEventListener("click", () => { boxes.forEach((b) => (b.checked = false)); count(); });
+  f.addEventListener("submit", (e) => { e.preventDefault(); busy(f.querySelector("button.btn:not(.sm)"), async () => {
+    const n = await rpc("slms_admin_set_enrolment", { p_class: st.c, p_subject: st.s, p_students: boxes.filter((b) => b.checked).map((b) => b.value) });
+    toast(`Saved: ${n} students in ${subj(st.s)?.name}.`); reload(); }); });
 }
 
 

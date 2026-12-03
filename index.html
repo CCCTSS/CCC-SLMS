@@ -112,7 +112,7 @@ const ERR = {
   not_your_class: "That class or subject isn't assigned to you. Ask the administrator to assign it.",
   password_too_short: "Passwords must be at least 8 characters.", same_password: "Choose a new password that is different.",
   file_too_large: "Files must be 20 MB or smaller.", file_type: "That file type isn't allowed. Use PDF, Word, PowerPoint, Excel or images.",
-  cannot_demote_self: "You can't remove your own admin access.", bad_email: "Please check the email address(es).",
+  cannot_demote_self: "You can't remove your own admin access.", bad_email: "Please check the email address(es).", student_not_in_class: "That student isn't in the chosen class.",
   email_not_configured: "Email isn't set up yet: the Microsoft 365 connection needs to be added in Supabase (see the setup steps).", no_sender: "Set the \"Send from\" mailbox first.", no_recipients: "Add the administrator email(s) first.", microsoft_sign_in_failed: "Microsoft 365 refused the sign-in. Check the app registration and secret.", send_failed: "Microsoft 365 didn't send the email. Check the \"Send from\" mailbox and the Mail.Send permission.", bad_timetable: "That isn't a timetable export file.", future_date: "Attendance can't be recorded for a future date.",
   duplicate: "That name is already in use.", not_teacher: "Choose a teacher.",
   bad_date: "The \"show until\" date can't be in the past.", bad_input: "Please check the form and try again."
@@ -200,7 +200,8 @@ function tabsFor() {
   t.push({ id: "home", label: "Dashboard" }, { id: "notices", label: "Notices" }, { id: "plans", label: "Lesson Plans" }, { id: "res", label: "Syllabus & Resources" },
     { id: "roll", label: "Attendance" }, { id: "report", label: "Attendance Reports", badge: S.alerts || "" }, { id: "cap", label: "CAP Marks" });
   if (S.look && reportClasses().length) t.push({ id: "sreport", label: "Student Reports" });
-  t.push({ id: "fb", label: "Feedback to HOD" });
+  t.push({ id: "fb", label: "Feedback to HOD" }, { id: "dean", label: "Report to Dean" });
+  if (isDean()) t.push({ id: "desk", label: "Dean's Desk", badge: S.roles?.dean_new || "" });
   if (isHod()) t.push({ id: "review", label: "HOD Review", badge: S.badge || "" });
   if (isAdmin()) t.push({ id: "admin", label: "Admin" });
   t.push({ id: "account", label: "Account" });
@@ -236,6 +237,7 @@ async function start() {
   S.look = await rpc("slms_lookups");
   if (isHod()) { const s = await rpc("slms_hod_summary"); S.badge = (s.plans_to_review + s.feedback_open) || ""; }
   if (isStaff()) S.cycle = await rpc("slms_cycle_today").catch(() => null);
+  if (isStaff()) S.roles = await rpc("slms_my_roles").catch(() => null);
   if (isStaff()) S.alerts = (await rpc("slms_attendance_alerts", ALERT_DEF.d ? { p_days: ALERT_DEF.d, p_absent: ALERT_DEF.a, p_late: ALERT_DEF.l } : {}).catch(() => [])).length || "";
   bumpIdle();
   go(S.tab || (S.me.role === "student" ? "learn" : "home"));
@@ -692,7 +694,7 @@ async function viewAdmin() {
       <div class="card"><div class="row" style="justify-content:space-between"><h3>${isStu ? "Students" : "Staff"} (${shown.length})</h3>
       ${isStu ? `<label style="max-width:240px">Filter by class<select id="stuc">${opt("", "All classes")}${S.look.classes.map((c) => opt(c.id, c.name, c.id === fc)).join("")}</select></label>` : ""}</div>
       <div class="tw"><table><tr><th>Name</th><th>Username</th><th>${isStu ? "Class" : "Role · Department"}</th><th>Status</th><th></th></tr>
-      ${shown.map((u) => `<tr><td>${esc(u.full_name)}</td><td>${esc(u.username)}</td><td>${isStu ? esc(cls(u.class_id)?.name || "—") : esc({ teacher: "Teacher", hod: "HOD", admin: "Admin" }[u.role]) + (u.department ? " · " + esc(u.department) : "")}</td>
+      ${shown.map((u) => `<tr><td>${esc(u.full_name)}</td><td>${esc(u.username)}</td><td>${isStu ? esc(cls(u.class_id)?.name || "—") : esc({ teacher: "Teacher", hod: "HOD", admin: "Admin" }[u.role]) + (u.dean_forms ? " · Dean F" + u.dean_forms.join(",") : "") + (u.department ? " · " + esc(u.department) : "")}</td>
         <td>${u.active ? (u.must_change ? `<span class="pill submitted">Not signed in yet</span>` : `<span class="pill reviewed">Active</span>`) : `<span class="pill needs_changes">Disabled</span>`}</td>
         <td style="white-space:nowrap"><button class="btn sm ghost" data-eu="${u.id}">Edit</button> <button class="btn sm ghost" data-rp="${u.id}">Reset password</button></td></tr>`).join("") || `<tr><td colspan="5">None yet.</td></tr>`}</table></div></div>`;
   } else if (tab === "classes") {
@@ -770,11 +772,14 @@ function editUser(u, reload) {
     <label>Department<input name="d" value="${esc(u.department)}"></label>
     <label>Class (students)<select name="c">${opt("", "—")}${S.look.classes.map((c) => opt(c.id, c.name, c.id === u.class_id)).join("")}</select></label>
     <label>Status<select name="a">${opt("1", "Active", u.active)}${opt("0", "Disabled (can't sign in)", !u.active)}</select></label></div>
+    ${u.role !== "student" ? `<div><span class="muted" style="font-weight:600">Dean for:</span> ${[1, 2, 3, 4, 5, 6].map((n) => `<label style="display:inline-flex;flex-direction:row;gap:4px;align-items:center;margin-right:10px"><input type="checkbox" name="dn" value="${n}" style="width:auto"${(u.dean_forms || []).includes(n) ? " checked" : ""}> Form ${n}</label>`).join("")}
+      <span class="muted">(leave all unticked if not a Dean)</span></div>` : ""}
     <div class="row"><button class="btn">Save</button><button type="button" class="btn ghost" id="eux">Cancel</button></div>`;
   $("#main").prepend(box); window.scrollTo(0, 0);
   $("#eux").addEventListener("click", () => box.remove());
   box.addEventListener("submit", (e) => { e.preventDefault(); busy(box.querySelector("button"), async () => {
     await rpc("slms_admin_save_user", { p_id: u.id, p_username: box.u.value, p_full_name: box.f.value, p_role: box.r.value, p_department: box.d.value, p_class_id: box.c.value || null, p_active: box.a.value === "1" });
+    if (u.role !== "student") await rpc("slms_admin_set_dean", { p_user: u.id, p_forms: [...box.querySelectorAll("[name=dn]:checked")].map((x) => Number(x.value)) });
     toast("Saved."); reload(); }); });
 }
 
@@ -1062,8 +1067,8 @@ async function adminCheckBody(users) {
   return `<div class="card" style="max-width:860px"><h3>1. Timetable</h3>
       <p class="muted" style="margin-top:0">Import the timetable export (.json) from the timetable program. It adds the classes, subjects and each teacher's classes with their timetable days (Day 1 to Day 6).</p>
       <div class="row" style="align-items:flex-end"><label>Timetable file (.json)<input type="file" id="ttf" accept=".json,application/json"></label>
-      <label style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="ttc" checked style="width:auto"> Create accounts for teachers not yet in CCC - SLMS</label>
-      <label style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="ttr" checked style="width:auto"> Replace the current teaching assignments</label></div>
+      <label style="display:flex;flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="ttc" checked style="width:auto"> Create accounts for teachers not yet in CCC - SLMS</label>
+      <label style="display:flex;flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="ttr" checked style="width:auto"> Replace the current teaching assignments</label></div>
       <div id="ttprev"></div></div>
     <div class="card" style="max-width:860px"><h3>2. Which timetable day is it?</h3>
       <p class="muted" style="margin-top:0">Tell CCC - SLMS the timetable day for one school day. It counts on from there, skipping weekends and no-school days. ${S.cycle?.cycle_day ? `<b>${esc(cycleLabel())}.</b>` : `<b style="color:var(--bad)">Not set yet: until it is, every class counts as due every day.</b>`}</p>
@@ -1077,7 +1082,7 @@ async function adminCheckBody(users) {
       <label>Send from (a Microsoft 365 school mailbox)<input name="from" type="email" value="${esc(st.sender_email || "")}" placeholder="e.g. slms@yourschool.edu.tt"></label>
       <label>Administrator email(s) for the daily file (separate with commas)<input name="rep" value="${esc(st.report_emails || "")}"></label>
       <label>Principal's email<input name="pr" type="email" value="${esc(st.principal_email || "")}"></label>
-      <label style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" name="mr" ${st.morning_register_required !== "false" ? "checked" : ""} style="width:auto"> Form teachers must also take the morning register every school day</label>
+      <label style="display:flex;flex-direction:row;gap:6px;align-items:center"><input type="checkbox" name="mr" ${st.morning_register_required !== "false" ? "checked" : ""} style="width:auto"> Form teachers must also take the morning register every school day</label>
       <div class="row"><button class="btn">Save</button><button type="button" class="btn ghost" id="emt">Send a test email</button><button type="button" class="btn gold" id="emn">Send today's attendance email now</button></div>
       <p class="muted">Emails go through Microsoft 365. It needs a one-time setup by the school's Microsoft 365 administrator (see the setup steps from Claude).</p></form>
     <div class="card" style="max-width:860px"><h3>5. Staff email addresses ${noEmail ? `<span class="pill needs_changes">${noEmail} missing</span>` : ""}</h3>
@@ -1174,7 +1179,71 @@ function wirePlanSearch(id) {
   box.addEventListener("input", run); run();
 }
 
-const VIEWS = { notices: viewNotices, sreport: viewStudentReports, home: viewHome, plans: viewPlans, res: viewRes, roll: viewRoll, report: viewReport, fb: viewFb, review: viewReview,
+/* ---------- report to the Dean ---------- */
+const DEAN_CATS = ["Behaviour", "Uniform / grooming", "Lateness", "Attendance", "Bullying", "Safety / welfare", "Academic", "Other"];
+const DSTAT = { new: "New", in_progress: "In progress", resolved: "Resolved" };
+const DPILL = { new: "submitted", in_progress: "needs_changes", resolved: "reviewed" };
+const isDean = () => isAdmin() || !!(S.roles && S.roles.dean_forms && S.roles.dean_forms.length);
+function deanItem(r, desk) {
+  return `<div class="item" style="${r.urgent && r.status !== "resolved" ? "border-left:5px solid var(--bad)" : ""}"><div class="h"><div>
+    ${r.urgent ? `<span class="pill needs_changes">Urgent</span> ` : ""}<span class="pill">${esc(r.category)}</span> <b>${esc(r.student || "Whole class / no single student")}</b>
+    <div class="muted">${esc(r.class || "Form " + r.form)} · ${fmtDate(r.incident_date)}${r.incident_time ? ", " + esc(r.incident_time) : ""}${r.location ? " · " + esc(r.location) : ""} · reported by ${esc(r.mine ? "you" : r.teacher)} on ${fmtDate(r.created_at)}</div></div>
+    <span class="pill ${DPILL[r.status]}">${DSTAT[r.status]}</span></div>
+    <div class="note"><b>What happened:</b> ${esc(r.description)}</div>
+    ${r.action_taken ? `<div class="note"><b>Action already taken:</b> ${esc(r.action_taken)}</div>` : ""}
+    ${r.dean_response ? `<div class="note" style="background:#e6eefc"><b>Dean${r.handled_by ? " (" + esc(r.handled_by) + ")" : ""}:</b> ${esc(r.dean_response)}</div>` : ""}
+    ${desk && r.can_handle ? `<form class="noprint" data-dr="${r.id}" style="margin-top:10px"><label>Dean's response / action taken (the teacher sees this)<textarea name="t" style="min-height:60px">${esc(r.dean_response)}</textarea></label>
+      <div class="row"><button class="btn sm ghost" name="s" value="in_progress">Save – in progress</button><button class="btn sm" name="s" value="resolved">Mark resolved</button>${r.status !== "new" ? `<button class="btn sm ghost" name="s" value="new">Reopen as new</button>` : ""}</div></form>` : ""}
+  </div>`;
+}
+async function viewDeanReport() {
+  const list = (await rpc("slms_dean_reports")).filter((r) => r.mine);
+  const classes = S.look.classes;
+  shell(`<h2>Report to the Dean</h2>
+    <form class="card" id="drf"><p class="muted" style="margin-top:0">Report a discipline, attendance or welfare matter. Only the Dean for that form and the administrator can read it. Students never see reports.</p>
+      <div class="row"><label>Class<select name="c" required>${opt("", "Choose…")}${classes.map((c) => opt(c.id, c.name)).join("")}</select></label>
+      <label>Student<select name="s"><option value="">Choose the class first</option></select></label>
+      <label>Type of matter<select name="k">${DEAN_CATS.map((c) => opt(c, c)).join("")}</select></label></div>
+      <div class="row"><label>Date<input type="date" name="d" required value="${today()}" max="${today()}"></label>
+      <label>Time or period<input name="tm" maxlength="60" placeholder="e.g. Period 3, 10:20 am"></label>
+      <label>Where<input name="l" maxlength="120" placeholder="e.g. Science lab, corridor"></label></div>
+      <label>What happened<textarea name="w" required maxlength="5000" placeholder="Describe the facts: what you saw or heard, who was involved."></textarea></label>
+      <label>Action already taken (optional)<textarea name="a" maxlength="3000" placeholder="e.g. Spoke to the student, contacted the parent, sent to the office."></textarea></label>
+      <label style="display:flex;flex-direction:row;gap:8px;align-items:center"><input type="checkbox" name="u" style="width:auto"> <b>Urgent</b> – the Dean is emailed straight away (safety, bullying, serious incidents)</label>
+      <div class="row"><button class="btn">Send to the Dean</button></div></form>
+    <h3>My reports</h3>${list.length ? list.map((r) => deanItem(r, false)).join("") : `<div class="empty">You haven't reported anything yet.</div>`}`);
+  const f = $("#drf");
+  f.c.addEventListener("change", () => busy(null, async () => {
+    if (!f.c.value) { f.s.innerHTML = `<option value="">Choose the class first</option>`; return; }
+    const st = await rpc("slms_class_students", { p_class: f.c.value });
+    f.s.innerHTML = opt("", "Whole class / no single student") + st.map((x) => opt(x.id, x.full_name)).join("");
+  }));
+  f.addEventListener("submit", (e) => { e.preventDefault(); busy(f.querySelector("button"), async () => {
+    const id = await rpc("slms_dean_report_save", { p_class: f.c.value, p_student: f.s.value || null, p_category: f.k.value, p_date: f.d.value,
+      p_time: f.tm.value, p_location: f.l.value, p_description: f.w.value, p_action: f.a.value, p_urgent: f.u.checked });
+    let msg = "Sent to the Dean.";
+    if (f.u.checked) { try { const r = await callDaily({ dean_alert: id }); if (r.ok) msg = "Sent, and the Dean has been emailed."; } catch { /* the report is saved even if the email can't go */ } }
+    toast(msg); viewDeanReport();
+  }); });
+}
+async function viewDeanDesk() {
+  const all = (await rpc("slms_dean_reports")).filter((r) => r.can_handle);
+  const st = S.sub.dk || "open";
+  const shown = all.filter((r) => st === "all" || (st === "open" ? r.status !== "resolved" : r.status === st));
+  const n = (s) => all.filter((r) => r.status === s).length;
+  S.roles && (S.roles.dean_new = n("new"));
+  shell(`<h2>Dean's Desk${S.roles?.dean_forms?.length ? " · Form" + (S.roles.dean_forms.length > 1 ? "s " : " ") + S.roles.dean_forms.join(", ") : ""}</h2>
+    <div class="grid" style="margin-bottom:16px"><div class="card stat brown"><b>${n("new")}</b>New reports</div><div class="card stat gold"><b>${n("in_progress")}</b>In progress</div>
+      <div class="card stat"><b>${all.filter((r) => r.urgent && r.status !== "resolved").length}</b>Urgent and open</div></div>
+    <div class="sub noprint">${[["open", "Open"], ["new", "New"], ["in_progress", "In progress"], ["resolved", "Resolved"], ["all", "All"]].map(([k, l]) => `<button data-dk="${k}" class="${st === k ? "on" : ""}">${l}</button>`).join("")}
+      <button class="noprint" onclick="print()">Print</button></div>
+    ${shown.length ? shown.map((r) => deanItem(r, true)).join("") : `<div class="empty">Nothing here.</div>`}`);
+  document.querySelectorAll("[data-dk]").forEach((b) => b.addEventListener("click", () => { S.sub.dk = b.dataset.dk; viewDeanDesk(); }));
+  document.querySelectorAll("[data-dr]").forEach((f) => f.addEventListener("submit", (e) => { e.preventDefault(); const s = e.submitter?.value || "in_progress";
+    busy(e.submitter, async () => { await rpc("slms_dean_update", { p_id: f.dataset.dr, p_status: s, p_response: f.t.value }); toast("Saved."); viewDeanDesk(); }); }));
+}
+
+const VIEWS = { dean: viewDeanReport, desk: viewDeanDesk, notices: viewNotices, sreport: viewStudentReports, home: viewHome, plans: viewPlans, res: viewRes, roll: viewRoll, report: viewReport, fb: viewFb, review: viewReview,
   admin: viewAdmin, learn: viewLearn, myroll: viewMyRoll, cap: viewCap, mymarks: viewMyMarks, account: () => viewAccount(false) };
 const _go = go; go = function (tab, keep) { if (tab !== S.tab && !keep) { S.sub.newForm = false; S.sub.edit = null; } _go(tab); };
 

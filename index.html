@@ -161,6 +161,7 @@ const isHod = () => ["hod", "admin"].includes(S.me?.role);
 const isAdmin = () => S.me?.role === "admin";
 const subj = (id) => byId(S.look?.subjects, id);
 const cls = (id) => byId(S.look?.classes, id);
+const isFT = (c) => !!c && (c.form_teacher_id === S.me.id || c.form_teacher2_id === S.me.id);
 const emptyRoster = (sid) => { const x = subj(sid); return sid && x && !x.core
   ? `No students have been added to the ${esc(x.name)} subject class yet. The administrator adds them in Admin → Subject classes.`
   : `No students are in this class yet.`; };
@@ -172,7 +173,7 @@ function mySubjects() {
 function myClasses(subjectId) {
   if (isAdmin()) return S.look.classes;
   const ids = new Set(myTeaching().filter((t) => !subjectId || t.subject_id === subjectId).map((t) => t.class_id));
-  if (!subjectId) S.look.classes.forEach((c) => { if (c.form_teacher_id === S.me.id) ids.add(c.id); });
+  if (!subjectId) S.look.classes.forEach((c) => { if (isFT(c)) ids.add(c.id); });
   return S.look.classes.filter((c) => ids.has(c.id));
 }
 const opt = (v, label, sel) => `<option value="${esc(v)}"${sel ? " selected" : ""}>${esc(label)}</option>`;
@@ -425,7 +426,7 @@ async function viewRoll() {
      <label>Date<input type="date" id="rd" value="${esc(st.d)}" max="${today()}"></label>
      <button class="btn" id="rl">Load class register</button></div></div><div id="rollbox"></div>`);
   const fillS = () => { const cid = $("#rc").value; const cl = cls(cid);
-    $("#rs").innerHTML = (cl?.form_teacher_id === S.me.id || isAdmin() ? opt("", "Morning register (form teacher)", !st.s) : "") +
+    $("#rs").innerHTML = (isFT(cl) || isAdmin() ? opt("", "Morning register (form teacher)", !st.s) : "") +
       subsFor(cid).map((s) => opt(s.id, s.name, s.id === st.s)).join(""); };
   fillS(); $("#rc").addEventListener("change", fillS);
   const load = async () => {
@@ -705,9 +706,10 @@ async function viewAdmin() {
     body = `<form class="card" id="nc"><h3>Add a class</h3><div class="row"><label>Class name<input name="n" required placeholder="1 Hope"></label>
       <label>Form<select name="f">${[1, 2, 3, 4, 5, 6].map((n) => opt(n, "Form " + n)).join("")}</select></label>
       <label>Form teacher (optional)<select name="t">${opt("", "—")}${staff.map((u) => opt(u.id, u.full_name)).join("")}</select></label></div><button class="btn">Add class</button></form>
-      <div class="card"><div class="tw"><table><tr><th>Class</th><th>Form</th><th>Form teacher</th><th>Students</th><th></th></tr>
+      <div class="card"><div class="tw"><table><tr><th>Class</th><th>Form</th><th>Form teacher</th><th>Second form teacher</th><th>Students</th><th></th></tr>
       ${S.look.classes.map((c) => `<tr><td>${esc(c.name)}</td><td>${c.form}</td><td><select data-ft="${c.id}">${opt("", "—")}${staff.map((u) => opt(u.id, u.full_name, u.id === c.form_teacher_id)).join("")}</select></td>
-        <td>${users.filter((u) => u.class_id === c.id && u.role === "student").length}</td><td><button class="btn sm red" data-dc="${c.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="5">No classes yet.</td></tr>`}</table></div></div>`;
+        <td><select data-ft2="${c.id}">${opt("", "—")}${staff.map((u) => opt(u.id, u.full_name, u.id === c.form_teacher2_id)).join("")}</select></td>
+        <td>${users.filter((u) => u.class_id === c.id && u.role === "student").length}</td><td><button class="btn sm red" data-dc="${c.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="6">No classes yet.</td></tr>`}</table></div></div>`;
   } else if (tab === "subjects") {
     body = `<form class="card" id="ns"><h3>Add a subject</h3><div class="row"><label>Subject<input name="n" required placeholder="Mathematics"></label>
       <label>Department<input name="d" required list="dl2" placeholder="Mathematics & Science"><datalist id="dl2">${depts.map((d) => opt(d, d)).join("")}</datalist></label></div><button class="btn">Add subject</button>
@@ -759,8 +761,9 @@ async function viewAdmin() {
     await rpc("slms_admin_save_subject", { p_id: null, p_name: f.n.value, p_department: f.d.value }); toast("Subject added."); reload(); }); });
   $("#na")?.addEventListener("submit", (e) => { e.preventDefault(); const f = e.target; busy(f.querySelector("button"), async () => {
     await rpc("slms_admin_assign", { p_teacher: f.t.value, p_class: f.c.value, p_subject: f.s.value }); toast("Assigned."); reload(); }); });
-  document.querySelectorAll("[data-ft]").forEach((s) => s.addEventListener("change", () => { const c = cls(s.dataset.ft);
-    busy(null, async () => { await rpc("slms_admin_save_class", { p_id: c.id, p_name: c.name, p_form: c.form, p_form_teacher: s.value || null }); toast("Form teacher saved."); reload(); }); }));
+  document.querySelectorAll("[data-ft],[data-ft2]").forEach((s) => s.addEventListener("change", () => { const id = s.dataset.ft || s.dataset.ft2;
+    const t1 = document.querySelector(`[data-ft="${id}"]`).value || null, t2 = document.querySelector(`[data-ft2="${id}"]`).value || null;
+    busy(null, async () => { await rpc("slms_admin_set_form_teachers", { p_class: id, p_teacher1: t1 || t2, p_teacher2: t1 ? t2 : null }); toast("Form teachers saved."); reload(); }); }));
   const del = (attr, kind, msg) => document.querySelectorAll(`[${attr}]`).forEach((b) => b.addEventListener("click", () => {
     if (!confirm(msg)) return; busy(b, async () => { await rpc("slms_admin_delete", { p_kind: kind, p_id: b.getAttribute(attr) }); toast("Removed."); reload(); }); }));
   del("data-dc", "class", "Delete this class? Its attendance records and teaching assignments are deleted too. Students stay but lose their class.");
@@ -941,7 +944,7 @@ async function viewTracker() {
 /* ---------- student report summaries ---------- */
 function reportClasses() {
   if (isAdmin()) return S.look.classes;
-  const ids = new Set(S.look.classes.filter((c) => c.form_teacher_id === S.me.id).map((c) => c.id));
+  const ids = new Set(S.look.classes.filter(isFT).map((c) => c.id));
   if (S.me.role === "hod") (S.look.teaching || []).forEach((t) => { if (subj(t.subject_id)?.department === S.me.department) ids.add(t.class_id); });
   return S.look.classes.filter((c) => ids.has(c.id));
 }
@@ -1082,7 +1085,7 @@ function issuesCard(list) {
 function todayCard() {
   if (S.cycle?.no_school || [0, 6].includes(new Date().getDay())) return "";
   const t = myTeaching().filter((x) => isAdmin() ? false : dueToday(x));
-  const forms = S.look.classes.filter((c) => c.form_teacher_id === S.me.id);
+  const forms = S.look.classes.filter(isFT);
   if (!t.length && !forms.length) return "";
   return `<div class="card"><h3 style="margin-top:0">${esc(cycleLabel() || "Today")} · attendance to record</h3><div class="tw"><table><tr><th>Class</th><th>Subject / period</th><th></th></tr>
     ${forms.map((c) => `<tr><td>${esc(c.name)}</td><td>Morning register</td><td><button class="btn sm" data-fix="${c.id}||${today()}">Record</button></td></tr>`).join("")}

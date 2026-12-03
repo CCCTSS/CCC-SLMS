@@ -93,6 +93,12 @@
       const p = await template();
       return zip(p.map(([name, text]) => [name, enc(name === "xl/worksheets/sheet1.xml" ? fillSheet(text, info, rows) : text)]));
     },
-    async blank() { const p = await template(); return zip(p.map(([name, text]) => [name, enc(text)])); }
+    async blank() { const p = await template(); return zip(p.map(([name, text]) => [name, enc(text)])); },
+    // several CAP Sheets in one .zip download: list = [[fileName, xlsxBlob], …]
+    async bundle(list) {
+      const files = [];
+      for (const [name, blob] of list) files.push([name, new Uint8Array(await blob.arrayBuffer())]);
+      return new Blob([zip(files)], { type: "application/zip" });
+    }
   };
 })();

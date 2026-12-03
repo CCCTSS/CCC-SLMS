@@ -23,8 +23,8 @@ button,input,select,textarea{font:inherit}
 .top .who b{display:block;font-size:14px}
 .top .who button{margin-top:4px}
 nav.tabs{background:var(--blue);overflow-x:auto}
-nav.tabs .in{max-width:1180px;margin:auto;display:flex;gap:2px;padding:0 12px}
-nav.tabs button{background:none;border:0;color:#dfe8fb;padding:13px 14px;cursor:pointer;white-space:nowrap;font-weight:600;border-bottom:3px solid transparent}
+nav.tabs .in{max-width:1180px;margin:auto;display:flex;flex-wrap:wrap;gap:0 2px;padding:0 12px}
+nav.tabs button{background:none;border:0;color:#dfe8fb;padding:12px 12px;cursor:pointer;white-space:nowrap;font-weight:600;border-bottom:3px solid transparent}
 nav.tabs button.on{color:#fff;border-bottom-color:var(--gold)}
 nav.tabs button .n{background:var(--gold);color:var(--navy);border-radius:999px;padding:1px 7px;font-size:12px;margin-left:6px}
 main{max-width:1180px;margin:auto;padding:24px 18px 60px}
@@ -77,7 +77,14 @@ th{background:var(--tint);color:var(--brown);font-size:13px}
 .sub button.on{background:var(--brown);color:#fff;border-color:var(--brown)}
 .empty{padding:26px;text-align:center;color:var(--muted);border:2px dashed var(--line);border-radius:14px}
 @media(max-width:640px){.top .t span{display:none}.top .t b{font-size:16px}.top img{width:34px;height:34px}.top .who{font-size:11px}.top .who b{font-size:12px}main{padding:16px 12px 50px}.card{padding:14px}h2{font-size:21px}}
-@media print{.top,nav.tabs,.noprint,#toast{display:none!important}body{background:#fff}.card{border:0}}
+.rep{max-width:820px}.rep .rh{display:flex;gap:12px;align-items:center;border-bottom:3px solid var(--gold);padding-bottom:10px;margin-bottom:12px}
+.rep .rh img{width:54px}.rep .rh b{display:block;font-family:Georgia,serif;font-size:20px;color:var(--navy)}.rep .rh span{color:var(--muted);font-size:13px}.rep .rh button{margin-left:auto}
+.rep table{width:100%;border-collapse:collapse;margin:6px 0 8px;font-size:14px}.rep th,.rep td{border:1px solid #e3d3c4;padding:6px 8px;text-align:left}.rep th{background:#f5ece4}
+.rep .rinfo td:nth-child(odd){color:var(--muted);width:16%}.rep h3{margin:14px 0 4px;font-size:16px}
+.rsign{margin-top:18px;font-size:13px;color:var(--muted)}.rsign .ln{border-bottom:1px solid #999;height:26px}.rsign .two{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:22px}
+@media print{.top,nav.tabs,.noprint,#toast{display:none!important}body{background:#fff}.card{border:0}
+ .rep{page-break-after:always;break-after:page;box-shadow:none;margin:0;padding:0;max-width:none}.rep:last-child{page-break-after:auto}
+ body.printone .rep:not(.pick){display:none}}
 </style>
 </head>
 <body>
@@ -100,8 +107,9 @@ const ERR = {
   not_your_class: "That class or subject isn't assigned to you. Ask the administrator to assign it.",
   password_too_short: "Passwords must be at least 8 characters.", same_password: "Choose a new password that is different.",
   file_too_large: "Files must be 20 MB or smaller.", file_type: "That file type isn't allowed. Use PDF, Word, PowerPoint, Excel or images.",
-  cannot_demote_self: "You can't remove your own admin access.", future_date: "You can't take roll for a future date.",
-  duplicate: "That name is already in use.", not_teacher: "Choose a teacher."
+  cannot_demote_self: "You can't remove your own admin access.", future_date: "Attendance can't be recorded for a future date.",
+  duplicate: "That name is already in use.", not_teacher: "Choose a teacher.",
+  bad_date: "The \"show until\" date can't be in the past.", bad_input: "Please check the form and try again."
 };
 
 /* ---------- state ---------- */
@@ -182,9 +190,11 @@ function roleLabel() {
 }
 function tabsFor() {
   const r = S.me?.role, t = [];
-  if (r === "student") return [{ id: "learn", label: "My Lessons" }, { id: "mymarks", label: "My Marks" }, { id: "myroll", label: "My Attendance" }, { id: "account", label: "Account" }];
-  t.push({ id: "home", label: "Dashboard" }, { id: "plans", label: "Lesson Plans" }, { id: "res", label: "Syllabus & Resources" },
-    { id: "roll", label: "Take Roll" }, { id: "report", label: "Roll Reports" }, { id: "cap", label: "CAP Marks" }, { id: "fb", label: "Feedback to HOD" });
+  if (r === "student") return [{ id: "learn", label: "My Lessons" }, { id: "notices", label: "Notices" }, { id: "mymarks", label: "My Marks" }, { id: "myroll", label: "My Attendance" }, { id: "account", label: "Account" }];
+  t.push({ id: "home", label: "Dashboard" }, { id: "notices", label: "Notices" }, { id: "plans", label: "Lesson Plans" }, { id: "res", label: "Syllabus & Resources" },
+    { id: "roll", label: "Attendance" }, { id: "report", label: "Attendance Reports", badge: S.alerts || "" }, { id: "cap", label: "CAP Marks" });
+  if (S.look && reportClasses().length) t.push({ id: "sreport", label: "Student Reports" });
+  t.push({ id: "fb", label: "Feedback to HOD" });
   if (isHod()) t.push({ id: "review", label: "HOD Review", badge: S.badge || "" });
   if (isAdmin()) t.push({ id: "admin", label: "Admin" });
   t.push({ id: "account", label: "Account" });
@@ -200,7 +210,7 @@ function signOut(expired) {
 /* ---------- sign in ---------- */
 function viewLogin() {
   $("#app").innerHTML = `<div class="login"><img src="crest.png" alt="Corpus Christi College crest">
-    <h1>CCC - SLMS</h1><p class="muted">Lesson plans, syllabus, resources and class roll for Corpus Christi College staff and students.</p>
+    <h1>CCC - SLMS</h1><p class="muted">Lesson plans, syllabus, resources and attendance for Corpus Christi College staff and students.</p>
     <form class="card" id="lf"><label>Username<input name="u" autocomplete="username" required autocapitalize="none" spellcheck="false"></label>
     <label>Password<input name="p" type="password" autocomplete="current-password" required></label>
     <button class="btn" style="width:100%">Sign in</button>
@@ -219,6 +229,8 @@ async function start() {
   if (S.me.must_change) return viewAccount(true);
   S.look = await rpc("slms_lookups");
   if (isHod()) { const s = await rpc("slms_hod_summary"); S.badge = (s.plans_to_review + s.feedback_open) || ""; }
+  if (isStaff()) S.alerts = (await rpc("slms_attendance_alerts", ALERT_DEF.d ? { p_days: ALERT_DEF.d, p_absent: ALERT_DEF.a, p_late: ALERT_DEF.l } : {}).catch(() => [])).length || "";
+  bumpIdle();
   go(S.tab || (S.me.role === "student" ? "learn" : "home"));
 }
 
@@ -243,24 +255,33 @@ function viewAccount(forced) {
 
 /* ---------- dashboard (staff) ---------- */
 async function viewHome() {
-  const [plans, fb, sum] = await Promise.all([rpc("slms_resources", { p_kind: "lesson_plan" }), rpc("slms_feedback"), isHod() ? rpc("slms_hod_summary") : null]);
+  const [plans, fb, sum, notices, alerts] = await Promise.all([rpc("slms_resources", { p_kind: "lesson_plan" }), rpc("slms_feedback"), isHod() ? rpc("slms_hod_summary") : null,
+    rpc("slms_notices"), rpc("slms_attendance_alerts", { p_days: ALERT_DEF.d, p_absent: ALERT_DEF.a, p_late: ALERT_DEF.l })]);
+  S.alerts = alerts.length || "";
   const mine = plans.filter((p) => p.mine);
   const t = myTeaching();
   const rowsT = t.map((x) => `<tr><td>${esc(cls(x.class_id)?.name)}</td><td>${esc(subj(x.subject_id)?.name)}</td>
-     <td><button class="btn sm" data-roll="${x.class_id}|${x.subject_id}">Take roll</button></td></tr>`).join("");
-  shell(`<h2>Good day, ${esc(S.me.full_name)}</h2>
+     <td><button class="btn sm" data-roll="${x.class_id}|${x.subject_id}">Record attendance</button></td></tr>`).join("");
+  shell(`<h2>Welcome, ${esc(S.me.full_name)}</h2>
    <div class="grid" style="margin-bottom:18px">
      <div class="card stat"><b>${mine.length}</b>Lesson plans submitted</div>
      <div class="card stat brown"><b>${mine.filter((p) => p.review_status === "needs_changes").length}</b>Plans needing changes</div>
      <div class="card stat gold"><b>${fb.filter((f) => f.mine && f.hod_reply).length}</b>HOD replies to your feedback</div>
      ${sum ? `<div class="card stat"><b>${sum.plans_to_review}</b>Plans for you to review · ${sum.feedback_open} feedback open</div>` : ""}
    </div>
+   ${alerts.length ? `<div class="card" style="border-left:5px solid var(--bad)"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Attendance alerts · ${alerts.length} student${alerts.length === 1 ? "" : "s"} to follow up</h3>
+     <button class="btn sm" id="seeal">See all alerts</button></div>
+     <p class="muted">${ALERT_DEF.a}+ days absent or ${ALERT_DEF.l}+ days late in the last ${ALERT_DEF.d} days.</p>
+     <div class="tw"><table><tr><th>Student</th><th>Class</th><th>Days absent</th><th>Days late</th></tr>${alerts.slice(0, 5).map((r) => `<tr><td>${esc(r.full_name)}</td><td>${esc(r.class)}</td><td>${r.absent_days}</td><td>${r.late_days}</td></tr>`).join("")}</table></div></div>` : ""}
+   ${notices.length ? `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Latest notices</h3><button class="btn sm ghost" data-go="notices">All notices</button></div>${notices.slice(0, 3).map(noticeItem).join("")}</div>` : ""}
    <div class="card"><h3>My classes</h3>${t.length ? `<div class="tw"><table><tr><th>Class</th><th>Subject</th><th></th></tr>${rowsT}</table></div>` : `<div class="empty">No classes are assigned to you yet. The administrator assigns classes and subjects in the Admin tab.</div>`}</div>
    <div class="card"><h3>Quick actions</h3><div class="row">
      <button class="btn" data-go="plans">Upload a lesson plan</button><button class="btn brown" data-go="res">Share a resource</button>
-     <button class="btn gold" data-go="roll">Take roll</button><button class="btn ghost" data-go="fb">Send feedback to HOD</button></div></div>`);
+     <button class="btn gold" data-go="roll">Record attendance</button><button class="btn ghost" data-go="fb">Send feedback to HOD</button></div></div>`);
   document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => { S.sub.edit = null; S.sub.newForm = b.dataset.go === "plans" || b.dataset.go === "res"; go(b.dataset.go, true); }));
   document.querySelectorAll("[data-roll]").forEach((b) => b.addEventListener("click", () => { const [c, s] = b.dataset.roll.split("|"); S.sub.roll = { c, s, d: today() }; go("roll"); }));
+  $("#seeal")?.addEventListener("click", (e) => { e.stopPropagation(); S.sub.rep = "alerts"; go("report"); });
+  wireNotices(viewHome);
 }
 
 /* ---------- resources & lesson plans ---------- */
@@ -358,7 +379,7 @@ async function viewRes() {
   const list = all.filter((r) => r.kind !== "lesson_plan");
   const form = S.sub.edit && S.sub.edit.kind !== "lesson_plan" ? resourceForm("res", S.sub.edit) : S.sub.newForm ? resourceForm("res") : "";
   shell(`<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>Syllabus &amp; resources</h2>${form ? "" : `<button class="btn" id="new">+ Share syllabus or resource</button>`}</div>
-    ${form}${list.length ? list.map((r) => resourceItem(r, { manage: true })).join("") : `<div class="empty">Nothing shared yet.</div>`}`);
+    ${form}${list.length ? list.map((r) => resourceItem(r, { manage: true })).join("") : `<div class="empty">Nothing shared yet.</div>`}${MOE_LINKS}`);
   $("#new")?.addEventListener("click", () => { S.sub.newForm = true; viewRes(); });
   wireResourceForm("res", S.sub.edit, viewRes); wireItems(list, viewRes);
 }
@@ -366,14 +387,14 @@ async function viewRes() {
 /* ---------- roll ---------- */
 async function viewRoll() {
   const classes = myClasses();
-  if (!classes.length) return shell(`<h2>Take roll</h2><div class="empty">No classes are assigned to you yet.</div>`);
+  if (!classes.length) return shell(`<h2>Record attendance</h2><div class="empty">No classes are assigned to you yet.</div>`);
   const st = S.sub.roll || { c: classes[0].id, s: "", d: today() };
   const subsFor = (cid) => isAdmin() ? S.look.subjects : S.look.subjects.filter((s) => myTeaching().some((t) => t.class_id === cid && t.subject_id === s.id));
-  shell(`<h2>Take roll</h2><div class="card noprint"><div class="row">
+  shell(`<h2>Record attendance</h2><div class="card noprint"><div class="row">
      <label>Class<select id="rc">${classes.map((c) => opt(c.id, c.name, c.id === st.c)).join("")}</select></label>
      <label>Subject / period<select id="rs"></select></label>
      <label>Date<input type="date" id="rd" value="${esc(st.d)}" max="${today()}"></label>
-     <button class="btn" id="rl">Load class list</button></div></div><div id="rollbox"></div>`);
+     <button class="btn" id="rl">Load class register</button></div></div><div id="rollbox"></div>`);
   const fillS = () => { const cid = $("#rc").value; const cl = cls(cid);
     $("#rs").innerHTML = (cl?.form_teacher_id === S.me.id || isAdmin() ? opt("", "Morning register (form teacher)", !st.s) : "") +
       subsFor(cid).map((s) => opt(s.id, s.name, s.id === st.s)).join(""); };
@@ -386,14 +407,14 @@ async function viewRoll() {
     if (!rows.length) { box.innerHTML = `<div class="empty">No students are in this class yet. The administrator adds students in Admin → Import students.</div>`; return; }
     const taken = rows.some((r) => r.status);
     box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(cls(S.sub.roll.c)?.name)} · ${esc(subj(S.sub.roll.s)?.name || "Morning register")} · ${fmtDate(S.sub.roll.d)}</h3>
-      <span class="pill">${taken ? "Already taken – saving will update it" : "Not taken yet"}</span></div>
+      <span class="pill">${taken ? "Attendance already recorded – saving will update it" : "Attendance not yet recorded"}</span></div>
       <p class="noprint"><button class="btn sm gold" id="allp">Mark everyone present</button> <span class="muted">Then change anyone who is late, absent or excused.</span></p>
       <div class="tw"><table class="roll"><tr><th>#</th><th>Student</th><th>Status</th><th>Note</th></tr>
       ${rows.map((r, i) => `<tr data-sid="${r.student_id}"><td>${i + 1}</td><td>${esc(r.full_name)}</td><td><div class="seg">
         ${["present", "late", "absent", "excused"].map((s) => `<button type="button" class="${s}${r.status === s ? " on" : ""}" data-s="${s}" title="${s}">${s[0].toUpperCase()}</button>`).join("")}</div></td>
         <td><input class="nt" value="${esc(r.note)}" maxlength="200" style="width:100%;padding:6px 8px;border:1px solid #cdbbab;border-radius:8px"></td></tr>`).join("")}</table></div>
       <p class="muted">P = present · L = late · A = absent · E = excused</p>
-      <div class="row noprint"><button class="btn" id="rsave">Save roll</button><button class="btn ghost" onclick="print()">Print</button><span class="muted" id="rcount"></span></div></div>`;
+      <div class="row noprint"><button class="btn" id="rsave">Save attendance</button><button class="btn ghost" onclick="print()">Print</button><span class="muted" id="rcount"></span></div></div>`;
     const count = () => { const n = { present: 0, late: 0, absent: 0, excused: 0, none: 0 };
       box.querySelectorAll("tr[data-sid]").forEach((tr) => { const on = tr.querySelector("button.on"); n[on ? on.dataset.s : "none"]++; });
       $("#rcount").textContent = `${n.present} present · ${n.late} late · ${n.absent} absent · ${n.excused} excused${n.none ? ` · ${n.none} not marked` : ""}`; };
@@ -405,17 +426,18 @@ async function viewRoll() {
       box.querySelectorAll("tr[data-sid]").forEach((tr) => { const on = tr.querySelector("button.on"); if (!on) { missing++; return; }
         out.push({ student_id: tr.dataset.sid, status: on.dataset.s, note: tr.querySelector(".nt").value }); });
       if (missing && !confirm(`${missing} student(s) are not marked. Save the others anyway?`)) return;
-      busy(e.target, async () => { const n = await rpc("slms_save_roll", { p_class: S.sub.roll.c, p_subject: S.sub.roll.s || null, p_day: S.sub.roll.d, p_rows: out }); toast(`Roll saved for ${n} students.`); load(); });
+      busy(e.target, async () => { const n = await rpc("slms_save_roll", { p_class: S.sub.roll.c, p_subject: S.sub.roll.s || null, p_day: S.sub.roll.d, p_rows: out }); toast(`Attendance saved for ${n} students.`); load(); });
     });
   };
   $("#rl").addEventListener("click", (e) => busy(e.target, load));
   if (S.sub.roll) busy(null, load);
 }
 async function viewReport() {
+  if (S.sub.rep === "alerts") return viewAlerts();
   const classes = isHod() ? S.look.classes : myClasses();
-  if (!classes.length) return shell(`<h2>Roll reports</h2><div class="empty">No classes are assigned to you yet.</div>`);
+  if (!classes.length) return shell(`<h2>Attendance reports</h2>${repBar("class")}<div class="empty">No classes are assigned to you yet.</div>`);
   const st = S.sub.rep || { c: classes[0].id, f: daysAgo(30), t: today() };
-  shell(`<h2>Roll reports</h2><div class="card noprint"><div class="row">
+  shell(`<h2>Attendance reports</h2>${repBar("class")}<div class="card noprint"><div class="row">
     <label>Class<select id="pc">${classes.map((c) => opt(c.id, c.name, c.id === st.c)).join("")}</select></label>
     <label>From<input type="date" id="pf" value="${st.f}"></label><label>To<input type="date" id="pt" value="${st.t}"></label>
     <button class="btn" id="pg">Show report</button></div></div><div id="repbox"></div>`);
@@ -426,13 +448,13 @@ async function viewReport() {
     $("#repbox").innerHTML = `<div class="card"><h3>${esc(cls(S.sub.rep.c)?.name)} · ${fmtDate(S.sub.rep.f)} to ${fmtDate(S.sub.rep.t)}</h3>
       <div class="tw"><table><tr><th>Student</th><th>Present</th><th>Late</th><th>Absent</th><th>Excused</th><th>Attendance</th></tr>
       ${r.students.map((s) => `<tr><td>${esc(s.full_name)}</td><td>${s.present}</td><td>${s.late}</td><td>${s.absent}</td><td>${s.excused}</td><td><b>${pct(s)}</b></td></tr>`).join("") || `<tr><td colspan="6">No students.</td></tr>`}</table></div>
-      <h3 style="margin-top:18px">Rolls taken</h3><div class="tw"><table><tr><th>Date</th><th>Subject / period</th><th>Taken by</th><th>Here</th></tr>
-      ${r.sessions.map((x) => `<tr><td>${fmtDate(x.day)}</td><td>${esc(x.subject || "Morning register")}</td><td>${esc(x.taken_by)}</td><td>${x.here} of ${x.total}</td></tr>`).join("") || `<tr><td colspan="4">No rolls in this period.</td></tr>`}</table></div>
+      <h3 style="margin-top:18px">Attendance registers recorded</h3><div class="tw"><table><tr><th>Date</th><th>Subject / period</th><th>Recorded by</th><th>Present</th></tr>
+      ${r.sessions.map((x) => `<tr><td>${fmtDate(x.day)}</td><td>${esc(x.subject || "Morning register")}</td><td>${esc(x.taken_by)}</td><td>${x.here} of ${x.total}</td></tr>`).join("") || `<tr><td colspan="4">No attendance recorded in this period.</td></tr>`}</table></div>
       <div class="row noprint" style="margin-top:12px"><button class="btn ghost" id="csv">Download CSV</button><button class="btn ghost" onclick="print()">Print</button></div></div>`;
     $("#csv").addEventListener("click", () => {
       const lines = [["Student", "Present", "Late", "Absent", "Excused", "Attendance %"]].concat(r.students.map((s) => [s.full_name, s.present, s.late, s.absent, s.excused, pct(s)]));
       const blob = new Blob([lines.map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n")], { type: "text/csv" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `roll-${cls(S.sub.rep.c)?.name}-${S.sub.rep.f}-to-${S.sub.rep.t}.csv`.replace(/\s+/g, "-"); a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `attendance-${cls(S.sub.rep.c)?.name}-${S.sub.rep.f}-to-${S.sub.rep.t}.csv`.replace(/\s+/g, "-"); a.click();
     });
   };
   $("#pg").addEventListener("click", (e) => busy(e.target, run));
@@ -462,7 +484,9 @@ async function viewCap() {
     <label>Class and subject<select id="ck">${uniq.map((t) => opt(t.class_id + "|" + t.subject_id, `${cls(t.class_id)?.name} – ${subj(t.subject_id)?.name}`, t.class_id + "|" + t.subject_id === st.k)).join("")}</select></label>
     <label>Term<select id="ct">${termOptions().map((t) => opt(t, t, t === st.term)).join("")}</select></label>
     <button class="btn" id="cl">Open CAP sheet</button>
-    <button class="btn ghost" id="cblank" type="button">Blank CAP Sheet</button></div></div><div id="capbox"></div>`);
+    <button class="btn ghost" id="cblank" type="button">Blank CAP Sheet</button></div>
+    <div class="row" style="margin-top:12px;align-items:center"><button class="btn gold" id="cexp" type="button">Export all CAP Sheets for this term (${uniq.length})</button>
+    <span class="muted">One Excel CAP Sheet per class and subject${isAdmin() ? " in the school" : isHod() ? " in your department" : " you teach"}, downloaded together as a .zip file. Uses saved marks.</span></div></div><div id="capbox"></div>`);
   const load = async () => {
     S.sub.cap = { k: $("#ck").value, term: $("#ct").value };
     const [c, s] = S.sub.cap.k.split("|");
@@ -508,6 +532,20 @@ async function viewCap() {
   };
   $("#cl").addEventListener("click", (e) => busy(e.target, load));
   $("#cblank").addEventListener("click", (e) => busy(e.target, async () => saveBlob(await CapSheet.blank(), "Blank-CapSheet.xlsx")));
+  $("#cexp").addEventListener("click", (e) => busy(e.target, async () => {
+    const term = $("#ct").value, files = []; let empty = 0, cut = 0;
+    for (const t of uniq) {
+      const d = await rpc("slms_cap_sheet", { p_class: t.class_id, p_subject: t.subject_id, p_term: term });
+      if (!d.rows.length) { empty++; continue; }
+      if (d.rows.length > CapSheet.MAX) cut++;
+      const cn = cls(t.class_id)?.name, sn = subj(t.subject_id)?.name;
+      files.push([`CAP-Sheet-${cn}-${sn}-${term}.xlsx`.replace(/[^\w.\-]+/g, "-"),
+        await CapSheet.build({ className: cn, subject: sn, term, teacher: S.me.full_name }, d.rows.slice(0, CapSheet.MAX))]);
+    }
+    if (!files.length) return toast("There are no classes with students to export for this term.", true);
+    saveBlob(await CapSheet.bundle(files), `CAP-Sheets-${term}.zip`.replace(/[^\w.\-]+/g, "-"));
+    toast(`${files.length} CAP Sheet${files.length > 1 ? "s" : ""} exported for ${term}.${empty ? ` ${empty} class${empty > 1 ? "es have" : " has"} no students yet.` : ""}${cut ? ` ${cut} class${cut > 1 ? "es have" : " has"} more than ${CapSheet.MAX} students; only the first ${CapSheet.MAX} fit on a sheet.` : ""}`);
+  }));
   busy(null, load);
 }
 function saveBlob(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
@@ -554,6 +592,7 @@ async function viewFb() {
 /* ---------- HOD review ---------- */
 async function viewReview() {
   const tab = S.sub.rev || "plans";
+  if (tab === "track") return viewTracker();
   const [plans, fb, sum] = await Promise.all([rpc("slms_resources", { p_kind: "lesson_plan" }), rpc("slms_feedback"), rpc("slms_hod_summary")]);
   S.badge = (sum.plans_to_review + sum.feedback_open) || "";
   const others = plans.filter((p) => !p.mine || isAdmin());
@@ -562,8 +601,8 @@ async function viewReview() {
   const inbox = fb.filter((f) => !f.mine);
   shell(`<h2>HOD review${S.me.department ? " · " + esc(S.me.department) : ""}</h2>
     <div class="grid" style="margin-bottom:16px"><div class="card stat gold"><b>${sum.plans_to_review}</b>Lesson plans waiting</div>
-    <div class="card stat brown"><b>${sum.feedback_open}</b>Feedback without a reply</div><div class="card stat"><b>${sum.rolls_today}</b>Rolls taken today</div></div>
-    <div class="sub"><button data-rt="plans" class="${tab === "plans" ? "on" : ""}">Lesson plans</button><button data-rt="fb" class="${tab === "fb" ? "on" : ""}">Teacher feedback</button></div>
+    <div class="card stat brown"><b>${sum.feedback_open}</b>Feedback without a reply</div><div class="card stat"><b>${sum.rolls_today}</b>Attendance registers recorded today</div></div>
+    <div class="sub"><button data-rt="plans" class="${tab === "plans" ? "on" : ""}">Lesson plans</button><button data-rt="fb" class="${tab === "fb" ? "on" : ""}">Teacher feedback</button><button data-rt="track">Lesson plan tracker</button></div>
     ${tab === "plans" ? `<div class="sub">${[["submitted", "Waiting"], ["needs_changes", "Needs changes"], ["reviewed", "Reviewed"], ["all", "All"]].map(([k, l]) => `<button data-rf="${k}" class="${filt === k ? "on" : ""}">${l}</button>`).join("")}</div>
       ${shown.length ? shown.map((r) => resourceItem(r, { review: true })).join("") : `<div class="empty">No lesson plans here.</div>`}`
     : inbox.length ? inbox.map(fbItem).join("") : `<div class="empty">No feedback from teachers yet.</div>`}`);
@@ -581,7 +620,7 @@ async function viewLearn() {
   shell(`<h2>My lessons${S.me.class ? " · " + esc(S.me.class.name) : ""}</h2>
     ${names.length ? `<div class="sub"><button data-ls="" class="${!pick ? "on" : ""}">All subjects</button>${names.map((n) => `<button data-ls="${esc(n)}" class="${pick === n ? "on" : ""}">${esc(n)}</button>`).join("")}</div>
     ${(pick ? [pick] : names).map((n) => `<div class="card"><h3>${esc(n)}</h3>${bySub[n].sort((a, b) => (a.kind === "syllabus" ? -1 : 1) - (b.kind === "syllabus" ? -1 : 1)).map((r) => resourceItem(r)).join("")}</div>`).join("")}`
-    : `<div class="empty">Your teachers haven't shared anything yet. Check back soon, and keep using Microsoft Teams for classwork.</div>`}`);
+    : `<div class="empty">Your teachers haven't shared anything yet. Check back soon, and keep using Microsoft Teams for classwork.</div>`}${MOE_LINKS}`);
   document.querySelectorAll("[data-ls]").forEach((b) => b.addEventListener("click", () => { S.sub.ls = b.dataset.ls; viewLearn(); }));
   wireItems(list, viewLearn);
 }
@@ -601,7 +640,7 @@ function showSecrets(title, rows) {
   box.className = "card"; box.style.borderTop = "5px solid var(--gold)";
   box.innerHTML = `<h3>${esc(title)}</h3><p class="muted noprint">These temporary passwords are shown <b>once</b>. Print or copy them now and give each person their own. Everyone must choose a new password the first time they sign in.</p>
     <div class="tw"><table><tr><th>Name</th><th>Username</th><th>Temporary password</th></tr>${rows.map((r) => `<tr><td>${esc(r.full_name || "")}</td><td>${esc(r.username)}</td><td><span class="secret">${esc(r.temp_password)}</span></td></tr>`).join("")}</table></div>
-    <p class="muted">Sign in at: ccctss.github.io/slms</p>
+    <p class="muted">Sign in at: ccctss.github.io/CCC-SLMS</p>
     <div class="row noprint"><button class="btn ghost" onclick="print()">Print</button><button class="btn" id="secok">Done</button></div>`;
   $("#main").prepend(box); window.scrollTo(0, 0);
   $("#secok").addEventListener("click", () => box.remove());
@@ -611,7 +650,7 @@ async function viewAdmin() {
   const users = await rpc("slms_admin_users"); S.look = await rpc("slms_lookups");
   const staff = users.filter((u) => u.role !== "student");
   const depts = S.look.departments;
-  const tabs = [["users", "Staff accounts"], ["students", "Students"], ["classes", "Classes"], ["subjects", "Subjects"], ["assign", "Teaching assignments"]];
+  const tabs = [["users", "Staff accounts"], ["students", "Students"], ["classes", "Classes"], ["subjects", "Subjects"], ["assign", "Teaching assignments"], ["backup", "Backup & data"]];
   let body = "";
   if (tab === "users" || tab === "students") {
     const isStu = tab === "students";
@@ -645,6 +684,15 @@ async function viewAdmin() {
       <p class="muted">HODs see lesson plans and feedback for the subjects in their department.</p></form>
       <div class="card"><div class="tw"><table><tr><th>Subject</th><th>Department</th><th></th></tr>
       ${S.look.subjects.map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(s.department)}</td><td style="white-space:nowrap"><button class="btn sm ghost" data-es="${s.id}">Rename / move</button> <button class="btn sm red" data-ds="${s.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="3">No subjects yet.</td></tr>`}</table></div></div>`;
+  } else if (tab === "backup") {
+    body = `<div class="card" style="max-width:760px"><h3>Download a full backup</h3>
+      <p>One .zip file with every table as a CSV file you can open in Excel (staff and students, classes, subjects, teaching assignments, lesson plans and resources, attendance, CAP marks, feedback and notices), plus a complete copy in JSON.</p>
+      <ul class="muted"><li>Passwords are never included.</li><li>Uploaded lesson files stay in the school's file storage; the backup lists their names.</li>
+      <li>Download a backup at the end of every term and keep it somewhere private, such as the school's OneDrive. It contains student names, attendance and marks.</li></ul>
+      <button class="btn gold" id="bk">Download backup (.zip)</button></div>
+      <div class="card" style="max-width:760px"><h3>Security</h3><ul class="muted" style="margin:0">
+      <li>Everyone is signed out automatically after 30 minutes without activity, so a shared staffroom computer is never left signed in.</li>
+      <li>Five wrong passwords lock an account for 15 minutes.</li><li>New and reset accounts must choose their own password at first sign-in.</li></ul></div>`;
   } else {
     const teachers = staff.filter((u) => u.active);
     body = `<form class="card" id="na"><h3>Assign a teacher to a class and subject</h3><div class="row">
@@ -658,6 +706,7 @@ async function viewAdmin() {
   shell(`<h2>Admin</h2><div class="sub">${tabs.map(([k, l]) => `<button data-at="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div>${body}`);
   document.querySelectorAll("[data-at]").forEach((b) => b.addEventListener("click", () => { S.sub.adm = b.dataset.at; viewAdmin(); }));
   const reload = () => viewAdmin();
+  $("#bk")?.addEventListener("click", (e) => busy(e.target, async () => { const d = await downloadBackup(); toast(`Backup downloaded: ${d.users.length} people, ${d.attendance.length} attendance records, ${d.cap_marks.length} CAP mark rows.`); }));
   $("#stuc")?.addEventListener("change", (e) => { S.sub.stuc = e.target.value; reload(); });
   $("#nu")?.addEventListener("submit", (e) => { e.preventDefault(); const f = e.target; busy(f.querySelector("button"), async () => {
     const r = await rpc("slms_admin_save_user", { p_id: null, p_username: f.u.value, p_full_name: f.f.value, p_role: f.r.value, p_department: f.d.value, p_class_id: null, p_active: true });
@@ -675,7 +724,7 @@ async function viewAdmin() {
     busy(null, async () => { await rpc("slms_admin_save_class", { p_id: c.id, p_name: c.name, p_form: c.form, p_form_teacher: s.value || null }); toast("Form teacher saved."); reload(); }); }));
   const del = (attr, kind, msg) => document.querySelectorAll(`[${attr}]`).forEach((b) => b.addEventListener("click", () => {
     if (!confirm(msg)) return; busy(b, async () => { await rpc("slms_admin_delete", { p_kind: kind, p_id: b.getAttribute(attr) }); toast("Removed."); reload(); }); }));
-  del("data-dc", "class", "Delete this class? Its roll records and assignments are deleted too. Students stay but lose their class.");
+  del("data-dc", "class", "Delete this class? Its attendance records and teaching assignments are deleted too. Students stay but lose their class.");
   del("data-ds", "subject", "Delete this subject? Its lesson plans, resources and assignments are deleted too.");
   del("data-da", "teaching", "Remove this assignment?");
   document.querySelectorAll("[data-es]").forEach((b) => b.addEventListener("click", () => { const s = subj(b.dataset.es);
@@ -702,7 +751,214 @@ function editUser(u, reload) {
     toast("Saved."); reload(); }); });
 }
 
-const VIEWS = { home: viewHome, plans: viewPlans, res: viewRes, roll: viewRoll, report: viewReport, fb: viewFb, review: viewReview,
+
+/* ---------- notices ---------- */
+const AUD = { school: "Whole school", staff: "All staff", students: "All students", form: "Form", class: "Class" };
+function audLabel(n) { return n.audience === "form" ? "Form " + n.form : n.audience === "class" ? n.class : AUD[n.audience]; }
+function noticeItem(n) {
+  return `<div class="item"><div class="h"><div><span class="pill">${esc(audLabel(n))}</span> <b>${esc(n.title)}</b>
+    <div class="muted">${esc(n.author)} · ${fmtDate(n.created_at)}${n.expires_on ? " · Shown until " + fmtDate(n.expires_on) : ""}</div></div>
+    ${n.can_delete ? `<button class="btn sm red noprint" data-dn="${n.id}">Remove</button>` : ""}</div>
+    <div class="note">${esc(n.body)}</div></div>`;
+}
+function wireNotices(reload) {
+  document.querySelectorAll("[data-dn]").forEach((b) => b.addEventListener("click", () => {
+    if (!confirm("Remove this notice? Nobody will see it any more.")) return;
+    busy(b, async () => { await rpc("slms_delete_notice", { p_id: b.dataset.dn }); toast("Notice removed."); reload(); });
+  }));
+}
+function noticeAudiences() {
+  const out = [];
+  if (isAdmin()) out.push(["school", "Whole school"], ["students", "All students"]);
+  if (isHod()) out.push(["staff", "All staff"]);
+  const forms = [...new Set(myClasses().map((c) => c.form))].sort();
+  forms.forEach((f) => out.push(["form:" + f, "Form " + f + " (all classes)"]));
+  myClasses().forEach((c) => out.push(["class:" + c.id, "Class " + c.name]));
+  return out;
+}
+async function viewNotices() {
+  const list = await rpc("slms_notices");
+  const aud = isStaff() ? noticeAudiences() : [];
+  shell(`<h2>Notices</h2>
+    ${aud.length ? `<form class="card noprint" id="nf"><h3>Post a notice</h3><div class="row">
+      <label>Who should see it<select name="a">${aud.map(([v, l]) => opt(v, l)).join("")}</select></label>
+      <label>Show until (optional)<input type="date" name="x" min="${today()}"></label></div>
+      <label>Title<input name="t" required maxlength="150" placeholder="e.g. Form 3 Mathematics test moved to Thursday"></label>
+      <label>Message<textarea name="b" required maxlength="3000"></textarea></label>
+      <button class="btn">Post notice</button> <span class="muted">Students see notices for the whole school, all students, their form and their class.</span></form>` : ""}
+    ${list.length ? list.map(noticeItem).join("") : `<div class="empty">There are no notices right now.</div>`}`);
+  $("#nf")?.addEventListener("submit", (e) => {
+    e.preventDefault(); const f = e.target; const [a, v] = f.a.value.split(":");
+    busy(f.querySelector("button"), async () => {
+      await rpc("slms_save_notice", { p_audience: a, p_form: a === "form" ? Number(v) : null, p_class: a === "class" ? v : null,
+        p_title: f.t.value, p_body: f.b.value, p_expires: f.x.value || null });
+      toast("Notice posted."); viewNotices();
+    });
+  });
+  wireNotices(viewNotices);
+}
+
+/* ---------- attendance alerts ---------- */
+function repBar(on) {
+  return `<div class="sub noprint"><button data-subview="rep:class" class="${on === "class" ? "on" : ""}">Class report</button><button data-subview="rep:alerts" class="${on === "alerts" ? "on" : ""}">Attendance alerts</button></div>`;
+}
+const ALERT_DEF = { d: 30, a: 3, l: 3 };
+async function viewAlerts() {
+  const st = S.sub.al || ALERT_DEF;
+  const rows = await rpc("slms_attendance_alerts", { p_days: st.d, p_absent: st.a, p_late: st.l });
+  shell(`<h2>Attendance reports</h2>${repBar("alerts")}
+    <div class="card noprint"><p class="muted" style="margin-top:0">Students in your classes who reached either limit. Use this to follow up with the student, the parent or Guidance.</p><div class="row">
+      <label>Look back<select id="ad">${[[14, "Last 2 weeks"], [30, "Last 30 days"], [60, "Last 60 days"], [120, "This term (120 days)"]].map(([v, l]) => opt(v, l, v === st.d)).join("")}</select></label>
+      <label>Days absent (or more)<input type="number" id="aa" min="1" max="60" value="${st.a}"></label>
+      <label>Days late (or more)<input type="number" id="alt" min="1" max="60" value="${st.l}"></label>
+      <button class="btn" id="ago">Update</button></div></div>
+    <div class="card"><h3>${rows.length} student${rows.length === 1 ? "" : "s"} to follow up</h3>
+    ${rows.length ? `<div class="tw"><table><tr><th>Student</th><th>Class</th><th>Days absent</th><th>Days late</th><th>Excused</th><th>Recent absences</th></tr>
+      ${rows.map((r) => `<tr><td><b>${esc(r.full_name)}</b></td><td>${esc(r.class)}</td>
+        <td><span class="pill ${r.absent_days >= st.a ? "needs_changes" : ""}">${r.absent_days}</span></td>
+        <td><span class="pill ${r.late_days >= st.l ? "submitted" : ""}">${r.late_days}</span></td><td>${r.excused_days}</td>
+        <td class="muted">${esc(r.absent_dates || "–")}</td></tr>`).join("")}</table></div>
+      <div class="row noprint" style="margin-top:12px"><button class="btn ghost" onclick="print()">Print</button></div>`
+    : `<div class="empty">No students have reached these limits. Well done!</div>`}</div>`);
+  $("#ago").addEventListener("click", (e) => { S.sub.al = { d: Number($("#ad").value), a: Math.max(1, Number($("#aa").value) || 3), l: Math.max(1, Number($("#alt").value) || 3) }; busy(e.target, viewAlerts); });
+}
+
+/* ---------- lesson plan tracker (HOD) ---------- */
+const monday = (s) => { const d = new Date((s || today()) + "T12:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+const addDays = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+async function viewTracker() {
+  const wk = S.sub.tw || addDays(monday(), 7);
+  const r = await rpc("slms_plan_tracker", { p_week: wk });
+  const t = r.teachers, missing = t.filter((x) => !x.plans);
+  shell(`<h2>HOD review${S.me.department ? " · " + esc(S.me.department) : ""}</h2>
+    <div class="sub noprint"><button data-rt="plans">Lesson plans</button><button data-rt="fb">Teacher feedback</button><button data-rt="track" class="on">Lesson plan tracker</button></div>
+    <div class="card noprint"><div class="row" style="align-items:flex-end">
+      <button class="btn ghost" id="wprev">← Previous week</button>
+      <label>Week beginning<input type="date" id="wk" value="${esc(r.week_of)}"></label>
+      <button class="btn ghost" id="wnext">Next week →</button>
+      <button class="btn ghost" id="wthis">This week</button><button class="btn ghost" id="wnx">Next week's plans</button></div>
+      <p class="muted" style="margin-bottom:0">Lesson plans are counted by the "week of" date the teacher chose. Plans for next week are due by Friday.</p></div>
+    <div class="grid" style="margin-bottom:16px"><div class="card stat"><b>${t.length - missing.length} / ${t.length}</b>Teachers with a plan</div>
+      <div class="card stat brown"><b>${missing.length}</b>No plan yet</div>
+      <div class="card stat gold"><b>${t.reduce((a, x) => a + x.waiting, 0)}</b>Waiting for your review</div></div>
+    <div class="card"><h3>Week of ${fmtDate(r.week_of)}</h3>
+    ${t.length ? `<div class="tw"><table><tr><th>Teacher</th><th>Subjects</th><th>Plans</th><th>Status</th><th>Last submitted</th></tr>
+      ${t.map((x) => `<tr><td><b>${esc(x.full_name)}</b></td><td class="muted">${esc(x.subjects)}</td><td>${x.plans}</td>
+        <td>${x.plans ? [x.waiting ? `<span class="pill submitted">${x.waiting} waiting</span>` : "", x.needs_changes ? `<span class="pill needs_changes">${x.needs_changes} needs changes</span>` : "", x.reviewed ? `<span class="pill reviewed">${x.reviewed} reviewed</span>` : ""].join(" ") : `<span class="pill needs_changes">Not submitted</span>`}</td>
+        <td class="muted">${x.last_submitted ? fmtDate(x.last_submitted) : "–"}</td></tr>`).join("")}</table></div>
+      <div class="row noprint" style="margin-top:12px"><button class="btn ghost" onclick="print()">Print</button></div>`
+    : `<div class="empty">No teachers are assigned to subjects in your department yet.</div>`}</div>`);
+  document.querySelectorAll("[data-rt]").forEach((b) => b.addEventListener("click", () => { S.sub.rev = b.dataset.rt; go("review"); }));
+  const setW = (w) => { S.sub.tw = monday(w); viewTracker(); };
+  $("#wprev").addEventListener("click", () => setW(addDays(r.week_of, -7)));
+  $("#wnext").addEventListener("click", () => setW(addDays(r.week_of, 7)));
+  $("#wthis").addEventListener("click", () => setW(today()));
+  $("#wnx").addEventListener("click", () => setW(addDays(today(), 7)));
+  $("#wk").addEventListener("change", (e) => e.target.value && setW(e.target.value));
+}
+
+/* ---------- student report summaries ---------- */
+function reportClasses() {
+  if (isAdmin()) return S.look.classes;
+  const ids = new Set(S.look.classes.filter((c) => c.form_teacher_id === S.me.id).map((c) => c.id));
+  if (S.me.role === "hod") (S.look.teaching || []).forEach((t) => { if (subj(t.subject_id)?.department === S.me.department) ids.add(t.class_id); });
+  return S.look.classes.filter((c) => ids.has(c.id));
+}
+function termDates(term) {
+  const m = /^(\d{4})-(\d{4}) Term (\d)$/.exec(term || ""); if (!m) return [daysAgo(90), today()];
+  const a = m[1], b = m[2];
+  return { 1: [`${a}-09-01`, `${a}-12-31`], 2: [`${b}-01-01`, `${b}-04-15`], 3: [`${b}-04-16`, `${b}-07-31`] }[m[3]];
+}
+async function viewStudentReports() {
+  const classes = reportClasses();
+  if (!classes.length) return shell(`<h2>Student reports</h2><div class="empty">Student reports are prepared by form teachers, HODs and the administrator. You aren't the form teacher of a class yet.</div>`);
+  const st = S.sub.sr || (() => { const term = currentTerm(), [f, t] = termDates(term); return { c: classes[0].id, term, f, t: t > today() ? today() : t }; })();
+  shell(`<h2 class="noprint">Student reports</h2>
+    <div class="card noprint"><p class="muted" style="margin-top:0">One page per student with attendance and CAP marks for the term, ready to print for report day or a parent meeting.</p><div class="row">
+      <label>Class<select id="sc">${classes.map((c) => opt(c.id, c.name, c.id === st.c)).join("")}</select></label>
+      <label>Term (CAP marks)<select id="stm">${termOptions().map((t) => opt(t, t, t === st.term)).join("")}</select></label>
+      <label>Attendance from<input type="date" id="sf" value="${esc(st.f)}"></label><label>to<input type="date" id="stt" value="${esc(st.t)}"></label>
+      <button class="btn" id="sgo">Prepare reports</button></div></div><div id="srbox"></div>`);
+  $("#stm").addEventListener("change", () => { const [f, t] = termDates($("#stm").value); $("#sf").value = f; $("#stt").value = t > today() ? today() : t; });
+  const run = async () => {
+    S.sub.sr = { c: $("#sc").value, term: $("#stm").value, f: $("#sf").value, t: $("#stt").value };
+    const r = await rpc("slms_student_report", { p_class: S.sub.sr.c, p_term: S.sub.sr.term, p_from: S.sub.sr.f, p_to: S.sub.sr.t });
+    const box = $("#srbox");
+    if (!r.students.length) { box.innerHTML = `<div class="empty">No students are in this class yet.</div>`; return; }
+    box.innerHTML = `<div class="row noprint" style="margin-bottom:12px"><button class="btn gold" id="sprint">Print all ${r.students.length} reports</button>
+      <span class="muted">Tip: in the print window choose "Save as PDF" to keep a copy.</span></div>
+      ${r.students.map((s, i) => reportPage(r, s, i)).join("")}`;
+    $("#sprint").addEventListener("click", () => { document.body.classList.remove("printone"); print(); });
+    box.querySelectorAll("[data-p1]").forEach((b) => b.addEventListener("click", () => {
+      box.querySelectorAll(".rep").forEach((x) => x.classList.toggle("pick", x.dataset.i === b.dataset.p1));
+      document.body.classList.add("printone"); print(); setTimeout(() => document.body.classList.remove("printone"), 500);
+    }));
+  };
+  $("#sgo").addEventListener("click", (e) => busy(e.target, run));
+  if (S.sub.sr) busy(null, run);
+}
+function reportPage(r, s, i) {
+  const a = s.attendance, pct = a.total ? Math.round(((a.present + a.late) / a.total) * 100) + "%" : "–";
+  const ms = s.marks, ov = ms.map((m) => CapSheet.overall(m)), passed = ov.filter((v) => v >= 50).length;
+  const avg = ov.length ? ov.reduce((x, y) => x + y, 0) / ov.length : null;
+  const sh = S.sub.sr;
+  return `<div class="card rep" data-i="${i}">
+    <div class="rh"><img src="crest.png" alt=""><div><b>Corpus Christi College</b><span>Diego Martin · Student Progress Summary</span></div>
+      <button class="btn sm ghost noprint" data-p1="${i}">Print this report</button></div>
+    <table class="rinfo"><tr><td>Student</td><td><b>${esc(s.full_name)}</b></td><td>Class</td><td><b>${esc(r.class)}</b></td></tr>
+      <tr><td>Term</td><td>${esc(sh.term)}</td><td>Form teacher</td><td>${esc(r.form_teacher || "–")}</td></tr></table>
+    <h3>Attendance · ${fmtDate(sh.f)} to ${fmtDate(sh.t)}</h3>
+    <table><tr><th>School days recorded</th><th>Days absent</th><th>Days late</th><th>Excused</th><th>Attendance</th></tr>
+      <tr><td>${a.days}</td><td>${a.absent_days}</td><td>${a.late_days}</td><td>${a.excused}</td><td><b>${pct}</b></td></tr></table>
+    <p class="muted" style="font-size:12px">Attendance = registers marked present or late ÷ all registers taken (morning register and subject periods).</p>
+    <h3>CAP marks</h3>
+    ${ms.length ? `<table><tr><th>Subject</th><th>CAP 1</th><th>CAP 2</th><th>CAP 3</th><th>CAP 4</th><th>AVG</th><th>EXAM</th><th>OVERALL</th><th>Result</th></tr>
+      ${ms.map((m, k) => `<tr><td>${esc(m.subject)}</td>${["cap1", "cap2", "cap3", "cap4"].map((x) => `<td>${m[x] ?? "–"}</td>`).join("")}
+        <td>${f1(CapSheet.capAvg(m))}</td><td>${m.exam ?? "–"}</td><td><b>${m.exam == null ? "–" : f1(ov[k])}</b></td>
+        <td>${m.exam == null ? "–" : ov[k] >= 50 ? "Pass" : "Below 50"}</td></tr>`).join("")}</table>
+      <p><b>Subjects passed:</b> ${passed} of ${ms.length}${avg !== null ? ` · <b>Average overall:</b> ${f1(avg)}` : ""}</p>`
+    : `<p class="muted">No CAP marks have been entered for this term yet.</p>`}
+    <div class="rsign"><div><span>Form teacher's comment</span><div class="ln"></div><div class="ln"></div></div>
+      <div class="two"><div><div class="ln"></div><span>Form teacher</span></div><div><div class="ln"></div><span>Principal</span></div><div><div class="ln"></div><span>Parent / guardian</span></div></div></div>
+  </div>`;
+}
+
+/* ---------- admin backup ---------- */
+function toCsv(rows) {
+  if (!rows.length) return "";
+  const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+  const cell = (v) => { if (v === null || v === undefined) return ""; const s = typeof v === "object" ? JSON.stringify(v) : String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  return "﻿" + [cols.join(",")].concat(rows.map((r) => cols.map((c) => cell(r[c])).join(","))).join("\r\n");
+}
+async function downloadBackup() {
+  const d = await rpc("slms_admin_export");
+  const files = [["README.txt", new Blob([`CCC - SLMS backup\r\nExported ${new Date(d.exported_at).toLocaleString("en-TT")} by ${d.exported_by}.\r\n\r\nOne CSV file per table (open in Excel), plus everything in slms-backup.json.\r\nPasswords are never included. Uploaded lesson files stay in the school's file storage.\r\nKeep this file private: it contains student names, attendance and marks.\r\n`])],
+    ["slms-backup.json", new Blob([JSON.stringify(d, null, 1)])]];
+  ["users", "classes", "subjects", "teaching", "resources", "attendance", "cap_marks", "feedback", "notices"].forEach((k) => files.push([k + ".csv", new Blob([toCsv(d[k] || [])])]));
+  saveBlob(await CapSheet.bundle(files), `CCC-SLMS-backup-${today()}.zip`);
+  return d;
+}
+
+/* ---------- Ministry of Education links ---------- */
+const MOE_LINKS = `<div class="card moe noprint"><h3>Ministry of Education resources</h3><p class="muted" style="margin-top:0">Free national learning materials for Trinidad and Tobago students and teachers.</p>
+  <div class="row"><a class="btn ghost" href="https://learn.moe.gov.tt/" target="_blank" rel="noopener">MOE School Learning Management System</a>
+  <a class="btn ghost" href="https://www.moe.gov.tt/?p=3265" target="_blank" rel="noopener">Secondary school resources &amp; curriculum guides</a></div></div>`;
+
+/* ---------- automatic sign-out after 30 minutes without activity ---------- */
+let idleTimer = null, lastPing = Date.now();
+function bumpIdle() {
+  if (!S.token) return;
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { if (S.token) { signOut(); toast("You were signed out after 30 minutes without activity.", true); } }, 30 * 60 * 1000);
+  if (Date.now() - lastPing > 10 * 60 * 1000) { lastPing = Date.now(); rpc("slms_me").catch(() => {}); } // keeps the session alive while you work
+}
+["click", "keydown", "pointerdown", "scroll", "touchstart"].forEach((ev) => document.addEventListener(ev, bumpIdle, { passive: true, capture: true }));
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-subview]"); if (!b) return;
+  const [k, v] = b.dataset.subview.split(":"); S.sub[k] = v; go(S.tab, true);
+});
+
+const VIEWS = { notices: viewNotices, sreport: viewStudentReports, home: viewHome, plans: viewPlans, res: viewRes, roll: viewRoll, report: viewReport, fb: viewFb, review: viewReview,
   admin: viewAdmin, learn: viewLearn, myroll: viewMyRoll, cap: viewCap, mymarks: viewMyMarks, account: () => viewAccount(false) };
 const _go = go; go = function (tab, keep) { if (tab !== S.tab && !keep) { S.sub.newForm = false; S.sub.edit = null; } _go(tab); };
 

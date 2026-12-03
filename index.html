@@ -75,6 +75,8 @@ th{background:var(--tint);color:var(--brown);font-size:13px}
 .sub{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .sub button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;cursor:pointer;font-weight:600;color:var(--brown)}
 .sub button.on{background:var(--brown);color:#fff;border-color:var(--brown)}
+.lpv{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:10px}.lpv table{width:100%;border-collapse:collapse;font-size:14px}.lpv td{border:1px solid #333;padding:7px 9px;vertical-align:top}.lpl{font-weight:700;text-transform:uppercase;font-size:12px;letter-spacing:.03em;margin-right:6px}.lpv-t{white-space:pre-wrap;min-height:18px;margin-top:3px}.lpv-h{display:flex;gap:10px;align-items:center;border-bottom:3px solid var(--gold);padding-bottom:8px;margin-bottom:10px}.lpv-h img{width:44px}.lpv-h b{display:block;font-family:Georgia,serif;color:var(--navy);font-size:18px}.lpv-h span{color:var(--muted);font-size:13px}
+.lpf textarea{min-height:56px}.lpf h4{margin:16px 0 6px;color:var(--brown)}
 .dy{border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 6px;margin:1px;cursor:pointer;font-size:12px;font-weight:700;color:var(--muted)}.dy.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 .empty{padding:26px;text-align:center;color:var(--muted);border:2px dashed var(--line);border-radius:14px}
 @media(max-width:640px){.top .t span{display:none}.top .t b{font-size:16px}.top img{width:34px;height:34px}.top .who{font-size:11px}.top .who b{font-size:12px}main{padding:16px 12px 50px}.card{padding:14px}h2{font-size:21px}}
@@ -93,6 +95,8 @@ th{background:var(--tint);color:var(--brown);font-size:13px}
 <div id="toast" role="status"></div>
 <script src="capsheet-template.js"></script>
 <script src="capsheet.js"></script>
+<script src="lessonplan-template.js"></script>
+<script src="lessonplan.js"></script>
 <script>
 "use strict";
 /* ---------- settings (publishable key is safe to include; all access is checked in the database) ---------- */
@@ -299,10 +303,12 @@ function resourceForm(kind, r) {
       `<label>Type<select name="kind">${opt("syllabus", "Syllabus", r?.kind === "syllabus")}${opt("resource", "Resource / notes / worksheet", r?.kind !== "syllabus")}</select></label>`}
      <label>Subject<select name="subject">${subs.map((s) => opt(s.id, s.name, s.id === sId)).join("")}</select></label>
      <label>Class<select name="cls"></select></label>
-     ${kind === "lesson_plan" ? `<label>Week of<input type="date" name="week" value="${esc(r?.week_of || today())}"></label>` : ""}
+     ${kind === "lesson_plan" ? `<label>Date of lesson<input type="date" name="lpdate" required value="${esc(r?.plan?.date || r?.week_of || today())}"></label>
+       <label>Duration<input name="duration" maxlength="60" value="${esc(r?.plan?.duration || "")}" placeholder="e.g. 40 minutes (1 period)"></label>` : ""}
    </div>
-   <label>Title<input name="title" required maxlength="200" value="${esc(r?.title)}" placeholder="${kind === "lesson_plan" ? "e.g. Fractions – adding unlike denominators" : "e.g. Form 1 Mathematics syllabus 2026–2027"}"></label>
-   <label>${kind === "lesson_plan" ? "Objectives / notes" : "Description (students see this)"}<textarea name="desc">${esc(r?.description)}</textarea></label>
+   <label>${kind === "lesson_plan" ? "Topic" : "Title"}<input name="title" required maxlength="200" value="${esc(r?.title)}" placeholder="${kind === "lesson_plan" ? "e.g. Fractions – adding unlike denominators" : "e.g. Form 1 Mathematics syllabus 2026–2027"}"></label>
+   ${kind === "lesson_plan" ? `<div class="lpf">${PLAN_FIELDS.map(([k, l, n, ph]) => `<label>${esc(l)}<textarea name="lp_${k}" rows="${n}" maxlength="6000" placeholder="${esc(ph)}">${esc(r?.plan?.[k] || (k === "objectives" && !r?.plan ? r?.description || "" : ""))}</textarea></label>`).join("")}</div><input type="hidden" name="desc" value="">`
+     : `<label>Description (students see this)<textarea name="desc">${esc(r?.description)}</textarea></label>`}
    <div class="row"><label>Link (optional) – OneDrive, Teams, YouTube…<input name="url" type="url" placeholder="https://" value="${esc(r?.url)}"></label>
    <label>File (optional, up to 20 MB)${r?.has_file ? ` <span class="muted">– current: ${esc(r.file_name)}</span>` : ""}<input type="file" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.rtf,.odt,.odp,.ods,.png,.jpg,.jpeg,.gif,.webp,.mp3,.m4a"></label></div>
    <div class="row"><button class="btn">${r ? "Save changes" : kind === "lesson_plan" ? "Submit lesson plan" : "Share with students"}</button>
@@ -331,8 +337,15 @@ function wireResourceForm(kind, r, reload) {
       const c = f.cls.value || ""; const isForm = c.startsWith("form:");
       await rpc("slms_save_resource", {
         p_id: r?.id || null, p_subject: f.subject.value, p_class: isForm || !c ? null : c, p_form: isForm ? Number(c.slice(5)) : null,
-        p_kind: f.kind.value, p_title: f.title.value, p_description: f.desc.value, p_week: f.week ? f.week.value || null : null,
+        p_kind: f.kind.value, p_title: f.title.value, p_description: f.desc.value || null, p_week: f.lpdate ? monday(f.lpdate.value) : null,
         p_url: f.url.value || null, p_file_path: path, p_file_name: name
+      }).then(async (id) => {
+        if (kind === "lesson_plan") {
+          const plan = { date: f.lpdate.value, duration: f.duration.value };
+          PLAN_FIELDS.forEach(([k]) => (plan[k] = f["lp_" + k].value));
+          await rpc("slms_set_plan", { p_id: id || r?.id, p_plan: plan });
+        }
+        return id;
       });
       toast(kind === "lesson_plan" ? "Lesson plan submitted to your HOD." : "Shared with students.");
       S.sub.newForm = false; S.sub.edit = null; reload();
@@ -341,20 +354,25 @@ function wireResourceForm(kind, r, reload) {
 }
 function resourceItem(r, opts = {}) {
   const where = r.class || ("Form " + r.form);
-  return `<div class="item"><div class="h"><div><span class="pill ${r.kind}">${KIND[r.kind]}</span> <b>${esc(r.title)}</b>
-     <div class="muted">${esc(r.subject)} · ${esc(where)}${r.week_of ? " · Week of " + fmtDate(r.week_of) : ""} · ${esc(r.teacher)} · ${fmtDate(r.created_at)}</div></div>
+  const q = [r.title, r.subject, where, r.teacher, r.week_of, r.plan?.date, r.week_of && fmtDate(r.week_of), r.plan?.date && fmtDate(r.plan.date)].filter(Boolean).join(" ").toLowerCase();
+  return `<div class="item"${r.kind === "lesson_plan" ? ` data-q="${esc(q)}"` : ""}><div class="h"><div><span class="pill ${r.kind}">${KIND[r.kind]}</span> <b>${esc(r.title)}</b>
+     <div class="muted">${esc(r.subject)} · ${esc(where)}${r.plan?.date ? " · Lesson on " + fmtDate(r.plan.date) : r.week_of ? " · Week of " + fmtDate(r.week_of) : ""} · ${esc(r.teacher)} · ${fmtDate(r.created_at)}</div></div>
      ${r.kind === "lesson_plan" && r.review_status ? `<span class="pill ${r.review_status}">${STATUS[r.review_status]}</span>` : ""}</div>
-   ${r.description ? `<div class="note">${esc(r.description)}</div>` : ""}
+   ${r.description && !(r.kind === "lesson_plan" && r.plan) ? `<div class="note">${esc(r.description)}</div>` : ""}
    ${r.hod_comment ? `<div class="note"><b>HOD comment:</b> ${esc(r.hod_comment)}</div>` : ""}
-   <div class="acts">${r.url ? `<a class="btn sm ghost" href="${esc(r.url)}" target="_blank" rel="noopener">Open link</a>` : ""}
+   <div class="acts">${r.kind === "lesson_plan" && r.plan ? `<button class="btn sm brown" data-lpv="${r.id}">View lesson plan</button><button class="btn sm ghost" data-lpd="${r.id}">Download Word</button>` : ""}
+     ${r.url ? `<a class="btn sm ghost" href="${esc(r.url)}" target="_blank" rel="noopener">Open link</a>` : ""}
      ${r.has_file ? `<button class="btn sm" data-file="${r.id}">Open ${esc(r.file_name || "file")}</button>` : ""}
      ${opts.review ? `<button class="btn sm gold" data-review="${r.id}">Review</button>` : ""}
      ${r.mine || (isAdmin() && opts.manage) ? `<button class="btn sm ghost" data-edit="${r.id}">Edit</button><button class="btn sm red" data-del="${r.id}">Delete</button>` : ""}</div>
+   ${r.kind === "lesson_plan" && r.plan ? `<div data-lpbox="${r.id}" style="display:none">${planView(r)}</div>` : ""}
    ${opts.review ? `<form class="noprint" data-rv="${r.id}" style="display:none;margin-top:10px"><label>Comment for the teacher<textarea name="c">${esc(r.hod_comment)}</textarea></label>
      <div class="row"><button class="btn sm" name="s" value="reviewed">Mark reviewed</button><button class="btn sm red" name="s" value="needs_changes">Needs changes</button></div></form>` : ""}
   </div>`;
 }
 function wireItems(list, reload) {
+  document.querySelectorAll("[data-lpv]").forEach((b) => b.addEventListener("click", () => { const x = $(`[data-lpbox="${b.dataset.lpv}"]`); const open = x.style.display === "none"; x.style.display = open ? "block" : "none"; b.textContent = open ? "Hide lesson plan" : "View lesson plan"; }));
+  document.querySelectorAll("[data-lpd]").forEach((b) => b.addEventListener("click", () => busy(b, () => downloadPlan(byId(list, b.dataset.lpd)))));
   document.querySelectorAll("[data-file]").forEach((b) => b.addEventListener("click", () => busy(b, async () => {
     const w = window.open("", "_blank"); const { url } = await fileCall("url", { id: b.dataset.file });
     if (w) w.location = url; else location.href = url;
@@ -373,10 +391,11 @@ function wireItems(list, reload) {
 async function viewPlans() {
   const list = (await rpc("slms_resources", { p_kind: "lesson_plan" })).filter((p) => p.mine);
   const form = S.sub.edit?.kind === "lesson_plan" ? resourceForm("lesson_plan", S.sub.edit) : S.sub.newForm ? resourceForm("lesson_plan") : "";
-  shell(`<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>My lesson plans</h2>${form ? "" : `<button class="btn" id="new">+ New lesson plan</button>`}</div>
-    ${form}${list.length ? list.map((r) => resourceItem(r)).join("") : `<div class="empty">No lesson plans yet.</div>`}`);
+  shell(`<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>My lesson plans</h2>${form ? "" : `<div class="row"><button class="btn ghost" id="lpblank">Blank lesson plan (Word)</button><button class="btn" id="new">+ New lesson plan</button></div>`}</div>
+    ${form}${!form && list.length ? planSearch("lps") : ""}${list.length ? list.map((r) => resourceItem(r)).join("") : `<div class="empty">No lesson plans yet.</div>`}`);
   $("#new")?.addEventListener("click", () => { S.sub.newForm = true; viewPlans(); });
-  wireResourceForm("lesson_plan", S.sub.edit, viewPlans); wireItems(list, viewPlans);
+  $("#lpblank")?.addEventListener("click", (e) => busy(e.target, async () => saveBlob(await LessonPlanDoc.build({ teacher: S.me.full_name, department: S.me.department || "" }), "Lesson-Plan-Template.docx")));
+  wireResourceForm("lesson_plan", S.sub.edit, viewPlans); wireItems(list, viewPlans); wirePlanSearch("lps");
 }
 async function viewRes() {
   const all = await rpc("slms_resources");
@@ -608,12 +627,12 @@ async function viewReview() {
     <div class="grid" style="margin-bottom:16px"><div class="card stat gold"><b>${sum.plans_to_review}</b>Lesson plans waiting</div>
     <div class="card stat brown"><b>${sum.feedback_open}</b>Feedback without a reply</div><div class="card stat"><b>${sum.rolls_today}</b>Attendance registers recorded today</div></div>
     <div class="sub"><button data-rt="plans" class="${tab === "plans" ? "on" : ""}">Lesson plans</button><button data-rt="fb" class="${tab === "fb" ? "on" : ""}">Teacher feedback</button><button data-rt="track">Lesson plan tracker</button></div>
-    ${tab === "plans" ? `<div class="sub">${[["submitted", "Waiting"], ["needs_changes", "Needs changes"], ["reviewed", "Reviewed"], ["all", "All"]].map(([k, l]) => `<button data-rf="${k}" class="${filt === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    ${tab === "plans" ? `${planSearch("lpr")}<div class="sub">${[["submitted", "Waiting"], ["needs_changes", "Needs changes"], ["reviewed", "Reviewed"], ["all", "All"]].map(([k, l]) => `<button data-rf="${k}" class="${filt === k ? "on" : ""}">${l}</button>`).join("")}</div>
       ${shown.length ? shown.map((r) => resourceItem(r, { review: true })).join("") : `<div class="empty">No lesson plans here.</div>`}`
     : inbox.length ? inbox.map(fbItem).join("") : `<div class="empty">No feedback from teachers yet.</div>`}`);
   document.querySelectorAll("[data-rt]").forEach((b) => b.addEventListener("click", () => { S.sub.rev = b.dataset.rt; viewReview(); }));
   document.querySelectorAll("[data-rf]").forEach((b) => b.addEventListener("click", () => { S.sub.revf = b.dataset.rf; viewReview(); }));
-  wireItems(others, viewReview); wireFb(viewReview);
+  wireItems(others, viewReview); wireFb(viewReview); wirePlanSearch("lpr");
 }
 
 /* ---------- student ---------- */
@@ -1103,6 +1122,56 @@ function wireAdminCheck(reload) {
     days.has(Number(n)) ? days.delete(Number(n)) : days.add(Number(n));
     busy(b, async () => { await rpc("slms_admin_set_days", { p_teaching: id, p_days: [...days] }); t.days = [...days].sort(); b.classList.toggle("on"); });
   }));
+}
+
+/* ---------- lesson plan template (school format) ---------- */
+const PLAN_FIELDS = [
+  ["teaching_point", "Teaching point", 2, ""],
+  ["pre_knowledge", "Pre-knowledge / skill required", 3, ""],
+  ["resources", "Resources", 2, ""],
+  ["objectives", "Learning objectives – by the end of this lesson students will be able to:", 3, "1. …\n2. …"],
+  ["set_induction", "Set induction", 2, ""],
+  ["teacher_activities", "Teacher activities", 5, ""],
+  ["student_activities", "Student activities", 5, ""],
+  ["evaluation", "Evaluation", 2, ""],
+  ["closure", "Closure", 2, ""],
+  ["homework", "Homework", 2, ""],
+  ["contingency", "Contingency plan", 2, ""],
+  ["follow_up", "Follow up", 2, ""],
+  ["reflection", "Reflection (after the lesson)", 3, ""]];
+function planInfo(r) {
+  const p = r.plan || {};
+  return Object.assign({ teacher: r.teacher, department: r.teacher_department || r.department || "", subject: r.subject, topic: r.title,
+    class: r.class || (r.form ? "Form " + r.form : ""), date: p.date ? fmtDate(p.date) : (r.week_of ? "Week of " + fmtDate(r.week_of) : "") }, p, { date: p.date ? fmtDate(p.date) : (r.week_of ? "Week of " + fmtDate(r.week_of) : "") });
+}
+function planView(r) {
+  const i = planInfo(r), cell = (l, v) => `<td><span class="lpl">${l}</span>${esc(v || "")}</td>`;
+  const blk = (k, l) => `<tr><td colspan="3"><span class="lpl">${l}</span><div class="lpv-t">${esc(i[k] || "")}</div></td></tr>`;
+  return `<div class="lpv"><div class="lpv-h"><img src="crest.png" alt=""><div><b>Corpus Christi College</b><span>Lesson plan</span></div></div>
+    <p><span class="lpl">Teacher:</span> ${esc(i.teacher)} &nbsp; · &nbsp; <span class="lpl">Department:</span> ${esc(i.department)}</p>
+    <table><tr>${cell("Subject:", i.subject)}<td colspan="2"><span class="lpl">Topic:</span>${esc(i.topic)}</td></tr>
+    <tr>${cell("Date:", i.date)}${cell("Class:", i.class)}${cell("Duration:", i.duration)}</tr>
+    ${blk("teaching_point", "Teaching point:")}${blk("pre_knowledge", "Pre-knowledge/skill required:")}${blk("resources", "Resources:")}
+    <tr><td colspan="3"><span class="lpl">Learning objectives:</span><div>By the end of this lesson students will be able to:</div><div class="lpv-t">${esc(i.objectives || "")}</div></td></tr>
+    ${blk("set_induction", "Set induction:")}
+    <tr><td colspan="2" style="width:50%"><span class="lpl">Teacher activities:</span><div class="lpv-t">${esc(i.teacher_activities || "")}</div></td><td><span class="lpl">Student activities:</span><div class="lpv-t">${esc(i.student_activities || "")}</div></td></tr>
+    ${blk("evaluation", "Evaluation:")}${blk("closure", "Closure:")}${blk("homework", "Homework:")}${blk("contingency", "Contingency plan:")}${blk("follow_up", "Follow up:")}</table>
+    <p><span class="lpl">Reflection:</span></p><div class="lpv-t">${esc(i.reflection || "")}</div>
+    <p class="muted" style="font-size:12px;font-style:italic">Adapted from Ministry of Education, Curriculum Planning and Development Division (April 2017 – November 2024)</p></div>`;
+}
+async function downloadPlan(r) {
+  const blob = await LessonPlanDoc.build(planInfo(r));
+  saveBlob(blob, `Lesson-Plan-${r.class || "Form-" + r.form}-${r.subject}-${(r.plan && r.plan.date) || r.week_of || ""}.docx`.replace(/[^\w.\-]+/g, "-"));
+}
+function planSearch(id) {
+  return `<div class="row noprint" style="margin-bottom:12px"><label style="max-width:420px">Find a lesson plan<input id="${id}" type="search" placeholder="Topic, subject, class, teacher or date…" value="${esc(S.sub[id] || "")}"></label></div>`;
+}
+function wirePlanSearch(id) {
+  const box = $("#" + id); if (!box) return;
+  const run = () => { const q = box.value.trim().toLowerCase(); S.sub[id] = box.value;
+    let n = 0; document.querySelectorAll("[data-q]").forEach((el) => { const show = !q || el.dataset.q.includes(q); el.style.display = show ? "" : "none"; if (show) n++; });
+    let e = $("#" + id + "-none"); if (!n && q) { if (!e) { e = document.createElement("div"); e.id = id + "-none"; e.className = "empty"; box.closest(".row").after(e); } e.textContent = "No lesson plans match “" + box.value + "”."; } else e?.remove(); };
+  box.addEventListener("input", run); run();
 }
 
 const VIEWS = { notices: viewNotices, sreport: viewStudentReports, home: viewHome, plans: viewPlans, res: viewRes, roll: viewRoll, report: viewReport, fb: viewFb, review: viewReview,

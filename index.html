@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <title>CCC - SLMS · Corpus Christi College</title>
 <link rel="icon" href="crest.png">
 <style>
@@ -120,11 +122,11 @@ td.c{font-weight:700;text-align:center;white-space:nowrap}.done{color:var(--ok)}
 <body>
 <div id="app"></div>
 <div id="toast" role="status"></div>
-<script src="capsheet-template.js"></script>
-<script src="capsheet.js"></script>
-<script src="lessonplan-template.js"></script>
-<script src="lessonplan.js"></script>
-<script src="virtus.js"></script>
+<script src="capsheet-template.js?v=202612111133"></script>
+<script src="capsheet.js?v=202612111133"></script>
+<script src="lessonplan-template.js?v=202612111133"></script>
+<script src="lessonplan.js?v=202612111133"></script>
+<script src="virtus.js?v=202612111133"></script>
 <script>
 "use strict";
 /* ---------- settings (publishable key is safe to include; all access is checked in the database) ---------- */
@@ -215,7 +217,7 @@ function shell(body) {
   $("#app").innerHTML = `
   <header class="top"><div class="in">
     <img src="crest.png" alt="">
-    <div class="t"><b>CCC - SLMS</b><span>Corpus Christi College · School Learning Management System</span></div>
+    <div class="t"><b>CCC - SLMS</b><span>Corpus Christi College · School Learning Management System · v${BUILD.slice(4, 8)}-${BUILD.slice(8)}</span></div>
     <div class="who">${S.me ? `<b>${esc(S.me.full_name)}</b>${esc(roleLabel())}${isStaff() && cycleLabel() ? " · " + esc(cycleLabel()) : ""}<br><button class="btn ghost sm" id="out">Sign out</button>` : ""}</div>
   </div></header>
   ${S.me ? `<nav class="tabs"><div class="in">${tabs.map((t) => `<button data-tab="${t.id}" class="${S.tab === t.id ? "on" : ""}">${esc(t.label)}${t.badge ? `<span class="n">${t.badge}</span>` : ""}</button>`).join("")}</div></nav>` : ""}
@@ -229,7 +231,7 @@ function roleLabel() {
   if (r === "parent") return "Parent / Guardian";
   if (r === "hod") return "Head of Department · " + (S.me.department || "");
   if (r === "admin") return "Administrator";
-  return "Teacher" + (S.me.department ? " · " + S.me.department : "");
+  return "Teacher" + (deanForms().length ? " · Dean, Form " + deanForms().join(", ") : "") + (S.me.department ? " · " + S.me.department : "");
 }
 function tabsFor() {
   const r = S.me?.role, t = [];
@@ -1778,6 +1780,15 @@ const VIEWS = { dean: viewDeanReport, desk: viewDeanDesk, notices: viewNotices, 
   admin: viewAdmin, learn: viewLearn, myroll: viewMyRoll, progress: viewProgress, proll: viewPRoll, virtus: viewVirtus, myvirtus: viewMyVirtus, pvirtus: viewMyVirtus, cap: viewCap, mymarks: viewMyMarks, account: () => viewAccount(false) };
 const _go = go; go = function (tab, keep) { if (tab !== S.tab && !keep) { S.sub.newForm = false; S.sub.edit = null; } _go(tab); };
 
+/* ---------- updates: if GitHub has a newer version than this page, reload once to get it ---------- */
+const BUILD = "202612111133";
+(async () => {
+  try {
+    const txt = await (await fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" })).text();
+    const m = txt.match(/const BUILD = "(\d+)"/);
+    if (m && m[1] !== BUILD && sessionStorage.getItem("slms_reloaded") !== m[1]) { sessionStorage.setItem("slms_reloaded", m[1]); location.reload(); }
+  } catch (e) { /* offline: keep going */ }
+})();
 /* ---------- boot ---------- */
 if (S.token) start().catch(() => signOut(true)); else viewLogin();
 </script>

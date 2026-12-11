@@ -12,104 +12,116 @@
   // house colours, as on the school's Merit-Demerit sheet
   const HOUSE_COLOUR = { "Our Lady of Mt. Carmel": "#7030A0", "St. Teresa of Avila": "#FFFF00", "St. Therese of Lisieux": "#00B050", "St. Elijah": "#00B0F0", "St. John of the Cross": "#FF0000" };
   const HOUSE_TEXT = { "Our Lady of Mt. Carmel": "#ffffff", "St. Teresa of Avila": "#14254a", "St. Therese of Lisieux": "#ffffff", "St. Elijah": "#14254a", "St. John of the Cross": "#ffffff" };
+  // five levels each side; every level is marked 1–5 points (the school sheet's marking scheme).
+  // Demerit levels 3–5 follow the T&T National School Discipline Matrix (Minor / Major / Severe).
   const LEVELS = {
-    demerit: [[1, "Level 1 · Order mark", 1, 5], [2, "Level 2 · Conduct mark", 5, 10], [3, "Level 3 · Serious – Dean referral", 10, 20]],
-    merit: [[1, "Level 1 · Order mark", 1, 5], [2, "Level 2/3 · Conduct mark", 5, 10]]
+    demerit: [[1, "Level 1 · Order Mark", 1, 5], [2, "Level 2 · Conduct Mark", 1, 5], [3, "Level 3 · Major – Dean", 1, 5],
+      [4, "Level 4 · Severe – Principal / suspension", 1, 5], [5, "Level 5 · Grave – expulsion review / law enforcement", 1, 5]],
+    merit: [[1, "Level 1 · Merit Mark", 1, 5], [2, "Level 2 · Merit Mark – Good Conduct", 1, 5], [3, "Level 3 · Merit Mark – Distinction", 1, 5],
+      [4, "Level 4 · Merit Mark – Honour", 1, 5], [5, "Level 5 · Merit Mark – VIRTUS Excellence", 1, 5]]
   };
-  // [category, level, behaviour, default points] – wording follows the Student Handbook
+  // who acts at each level
+  const LEVEL_ACTION = {
+    demerit: { 1: "Teacher corrects it on the spot with a restorative conversation.",
+      2: "Form teacher follows up and informs the parent, who cooperates with the school on discipline (Parents 3).",
+      3: "Sent to the Dean of her form (Dean's Desk). The parent is asked to visit the school promptly (Parents 8); the Counsellor may help.",
+      4: "Urgent: Head Dean and Principal, parent conference. Suspension applies where the handbook says so (cheating again, technology misuse, fighting, grave insubordination).",
+      5: "Urgent: Principal. Suspension or expulsion review; law enforcement, Ministry of Education and social services where the handbook requires (drugs, sexual harassment, serious aggression)." },
+    merit: { 1: "Any teacher, any time: catch her being good.", 2: "Good conduct beyond the everyday; counts toward House points.",
+      3: "Distinction: listed for the Dean's commendation.", 4: "Honour: listed for the Principal's commendation.", 5: "VIRTUS Excellence: recognised on Presentation Day." }
+  };
+  // [category, level, behaviour, suggested points (1–5), Student Handbook reference]
+  // Levels follow the handbook's own consequences: 1 corrected by the teacher, 2 form teacher + parent,
+  // 3 Dean, 4 Principal / suspension, 5 suspension or expulsion and law enforcement.
   const D = [
-    ["Uniform Compliance", 1, "Socks not to regulation (double, ankle-length or marked)", 2],
-    ["Uniform Compliance", 1, "Sneakers not clean and white", 2],
-    ["Uniform Compliance", 1, "House button missing", 1],
-    ["Uniform Compliance", 1, "Uniform untidy or not clean", 2],
-    ["Uniform Compliance", 1, "Non-white vest or coloured/printed undergarments", 2],
-    ["Uniform Compliance", 1, "Handbag brought to school", 2],
-    ["Uniform Compliance", 2, "Altered skirt (hem, pockets or above regulation length)", 6],
-    ["Uniform Compliance", 2, "Not in school uniform without permission", 8],
-    ["Uniform Compliance", 2, "Repeated uniform breach after a warning", 6],
-    ["Personal Appearance & Grooming", 1, "Hair ties not black or white", 1],
-    ["Personal Appearance & Grooming", 1, "Jewellery or watch not to regulation", 3],
-    ["Personal Appearance & Grooming", 1, "Hairstyle untidy or not to regulation", 2],
-    ["Personal Appearance & Grooming", 2, "Wearing makeup (incl. tinted brows, mascara, lash extensions)", 6],
-    ["Personal Appearance & Grooming", 2, "Hair extensions, wig, weave, designs, beads or edges", 7],
-    ["Personal Appearance & Grooming", 2, "Dyed or bleached hair", 8],
-    ["Personal Appearance & Grooming", 2, "Long nails, nail polish, acrylic/gel or Mehndi", 6],
-    ["Punctuality & Attendance", 1, "Late for 7:40 a.m. assembly", 2],
-    ["Punctuality & Attendance", 1, "Late to class", 2],
-    ["Punctuality & Attendance", 1, "Out of class without a hall pass", 3],
-    ["Punctuality & Attendance", 1, "Loitering by the office or staffroom corridor", 2],
-    ["Punctuality & Attendance", 2, "Absent without a written excuse", 5],
-    ["Punctuality & Attendance", 2, "Left school grounds to buy from vendors", 6],
-    ["Punctuality & Attendance", 2, "Skipped a class (truancy)", 8],
-    ["Punctuality & Attendance", 2, "Left school premises without permission", 10],
-    ["Classroom Conduct", 1, "Chewing gum", 2],
-    ["Classroom Conduct", 1, "Unprepared for class (books, materials)", 2],
-    ["Classroom Conduct", 1, "Homework not done", 2],
-    ["Classroom Conduct", 1, "Talking or disrupting the lesson", 3],
-    ["Classroom Conduct", 1, "Running or shouting in the buildings", 2],
-    ["Classroom Conduct", 2, "CAP / assignment not submitted", 5],
-    ["Classroom Conduct", 2, "Unauthorised selling or collecting money", 5],
-    ["Classroom Conduct", 2, "Persistent disruption after a warning", 6],
-    ["Classroom Conduct", 2, "Inappropriate reading material or content", 7],
-    ["Classroom Conduct", 2, "Cell phone or banned item in school", 8],
-    ["Classroom Conduct", 3, "Cheating in an examination", 15],
-    ["Use of School Property", 1, "Misuse of furniture or equipment", 3],
-    ["Use of School Property", 1, "Did not report accidental damage", 3],
-    ["Use of School Property", 2, "Writing or marking on walls or desks", 8],
-    ["Use of School Property", 2, "Damaged another person's property", 8],
-    ["Use of School Property", 2, "Misuse of technology or school software", 8],
-    ["Use of School Property", 3, "Vandalism of school property", 15],
-    ["Use of School Property", 3, "Cyberbullying or inappropriate content online", 20],
-    ["Compliance with Assembly Rules", 1, "Talking during prayer or assembly", 2],
-    ["Compliance with Assembly Rules", 1, "Not lined up in an orderly way", 1],
-    ["Compliance with Assembly Rules", 1, "Not attentive to instructions", 1],
-    ["Compliance with Assembly Rules", 2, "Absent from assembly without reason", 5],
-    ["Compliance with Assembly Rules", 2, "Disrespect during prayer or the national anthem", 7],
-    ["Respect for the Environment", 1, "Littering", 2],
-    ["Respect for the Environment", 1, "Gum left on furniture or floors", 2],
-    ["Respect for the Environment", 1, "Left the classroom untidy", 1],
-    ["Respect for the Environment", 2, "Deliberate mess or damage to grounds or plants", 6],
-    ["Respect for Authority & Peers", 1, "Rude tone or backchat", 3],
-    ["Respect for Authority & Peers", 1, "Did not follow a reasonable instruction", 3],
-    ["Respect for Authority & Peers", 1, "Horseplay – hands, feet or objects not kept to self", 3],
-    ["Respect for Authority & Peers", 2, "Unkind behaviour or teasing", 6],
-    ["Respect for Authority & Peers", 2, "Rude, abusive or inappropriate language", 8],
-    ["Respect for Authority & Peers", 2, "Disrespect toward a member of staff", 10],
-    ["Respect for Authority & Peers", 3, "Grave insubordination or contempt of authority", 15],
-    ["Respect for Authority & Peers", 3, "Verbal threats or bullying", 15],
-    ["Respect for Authority & Peers", 3, "Fighting or physical aggression", 20],
-    ["Respect for Authority & Peers", 3, "Alcohol, cigarettes, vapes, edibles or drugs", 20],
-    ["Respect for Authority & Peers", 3, "Sexual harassment or inappropriate sexual conduct", 20]
+    ["Uniform Compliance", 1, "Uniform not neat or clean", 1, "Uniforms 1"],
+    ["Uniform Compliance", 1, "Sneakers not clean and white", 1, "Uniforms 2"],
+    ["Uniform Compliance", 1, "Socks not to regulation (one white pair, 2 in. above the ankle; no double or ankle socks)", 1, "Uniforms 3"],
+    ["Uniform Compliance", 1, "Vest or undergarments not white, black or nude", 1, "Uniforms 5"],
+    ["Uniform Compliance", 1, "Handbag brought to school", 1, "Uniforms 13"],
+    ["Uniform Compliance", 1, "House button missing from the left collar", 1, "Uniforms 14"],
+    ["Uniform Compliance", 2, "Skirt altered or not 2 in. below the knee (hems, pockets)", 3, "Uniforms 4"],
+    ["Personal Appearance & Grooming", 1, "Hair ties not black or white", 1, "Uniforms 8"],
+    ["Personal Appearance & Grooming", 1, "Jewellery not to regulation (one pair of small gold/silver stoppers; simple watch only)", 2, "Uniforms 10"],
+    ["Personal Appearance & Grooming", 1, "Adornment of any kind", 2, "Uniforms 12"],
+    ["Personal Appearance & Grooming", 2, "Makeup, tinted brows, mascara, eyeliner or lash extensions", 3, "Uniforms 6"],
+    ["Personal Appearance & Grooming", 2, "Hairstyle not to regulation (designs, extensions, weave, wig, beads, feed-in braids, edges)", 3, "Uniforms 7"],
+    ["Personal Appearance & Grooming", 2, "Hair dyed or bleached", 3, "Uniforms 9"],
+    ["Personal Appearance & Grooming", 2, "Long nails, nail polish, acrylic/gel or Mehndi", 3, "Uniforms 11"],
+    ["Punctuality & Attendance", 1, "Late for assembly (7:40 a.m.)", 1, "Assembly 1"],
+    ["Punctuality & Attendance", 1, "Late or unprepared for class", 1, "Student 3"],
+    ["Punctuality & Attendance", 1, "Out of class without a hall pass", 2, "Discipline 4"],
+    ["Punctuality & Attendance", 1, "Around the office or staffroom corridor without a valid reason", 1, "Discipline 7"],
+    ["Punctuality & Attendance", 2, "Absent without a written excuse from the parent", 2, "Medical"],
+    ["Punctuality & Attendance", 2, "Returned after 3+ days' absence without a medical certificate", 2, "Medical"],
+    ["Punctuality & Attendance", 2, "Left the grounds to buy from vendors during school hours", 3, "Discipline 10"],
+    ["Punctuality & Attendance", 3, "Left the school premises without the Principal's permission", 4, "Discipline 17"],
+    ["Punctuality & Attendance", 3, "Irregular attendance (risk of dismissal after three terms)", 4, "Discipline 12"],
+    ["Classroom Conduct", 1, "Chewing gum", 1, "Discipline 5"],
+    ["Classroom Conduct", 1, "Changing classes noisily or disturbing other classes", 1, "Discipline 6"],
+    ["Classroom Conduct", 1, "Running or shouting in the buildings", 1, "Discipline 7"],
+    ["Classroom Conduct", 1, "Homework not done", 1, "Student 4"],
+    ["Classroom Conduct", 1, "Brought distracting personal property from home", 1, "Discipline 13"],
+    ["Classroom Conduct", 2, "CAP / assignment not submitted", 2, "Student 4"],
+    ["Classroom Conduct", 2, "Unauthorised sale or collection of money", 2, "Discipline 9"],
+    ["Classroom Conduct", 2, "Cell phone at school (confiscated; parent signs the no-cell-phone policy)", 3, "Discipline 14"],
+    ["Classroom Conduct", 2, "Books, magazines or content with sexual content", 3, "Discipline 8"],
+    ["Classroom Conduct", 3, "Cheating in an examination (disqualified from that exam)", 4, "Discipline 19"],
+    ["Classroom Conduct", 4, "Cheating again (automatic suspension)", 5, "Discipline 19"],
+    ["Use of School Property", 1, "Accidental damage not reported immediately", 2, "Discipline 11"],
+    ["Use of School Property", 2, "Marking or writing on walls, desks or furniture", 3, "Discipline 11"],
+    ["Use of School Property", 3, "Vandalism or destroying another person's property (parent pays for the damage)", 4, "Discipline 11"],
+    ["Use of School Property", 4, "Technology misuse: cyberbullying, pornography, copyrighted material or altering software (automatic suspension)", 5, "Discipline 21"],
+    ["Compliance with Assembly Rules", 1, "Not reverent or attentive during prayer or instructions", 1, "Assembly 2"],
+    ["Compliance with Assembly Rules", 1, "Not behaving appropriately when leading assembly", 2, "Assembly 3"],
+    ["Compliance with Assembly Rules", 2, "Absent from assembly without reason", 2, "Assembly 1"],
+    ["Respect for the Environment", 1, "Littering or leaving the classroom untidy", 1, "Discipline 5"],
+    ["Respect for the Environment", 1, "Gum left on furniture or floors", 2, "Discipline 5"],
+    ["Respect for the Environment", 2, "Deliberately making a mess of the classroom or grounds", 2, "Discipline 5"],
+    ["Respect for Authority & Peers", 1, "Not speaking or behaving respectfully to staff or classmates", 2, "Discipline 1"],
+    ["Respect for Authority & Peers", 1, "Hands, feet or objects not kept to herself", 2, "Discipline 2"],
+    ["Respect for Authority & Peers", 2, "Unkind behaviour toward a classmate", 2, "Discipline 1"],
+    ["Respect for Authority & Peers", 2, "Rude, abusive or inappropriate language (also off premises in uniform)", 3, "Discipline 3"],
+    ["Respect for Authority & Peers", 3, "Discourtesy or disrespect to a teacher", 4, "Discipline 12"],
+    ["Respect for Authority & Peers", 3, "Verbal aggression or threats", 4, "Discipline 16"],
+    ["Respect for Authority & Peers", 4, "Present while others used alcohol, cigarettes, vapes or drugs", 4, "Discipline 15"],
+    ["Respect for Authority & Peers", 4, "Grave insubordination or contempt of authority", 5, "Discipline 12"],
+    ["Respect for Authority & Peers", 4, "Fighting, assault or physical violence (automatic suspension recommended)", 5, "Discipline 16"],
+    ["Respect for Authority & Peers", 5, "Alcohol, cigarettes, vapes, edibles or illegal drugs: using, possessing or distributing", 5, "Discipline 15"],
+    ["Respect for Authority & Peers", 5, "Sexual harassment or inappropriate sexual conduct", 5, "Discipline 22"],
+    ["Respect for Authority & Peers", 5, "Severe physical or verbal aggression needing law enforcement", 5, "Discipline 16"]
   ];
+  // merits reward the handbook's values: respect, responsibility, integrity, courtesy, productivity and performance,
+  // and the Carmelite values of prayer, community and service
   const M = [
-    ["Uniform Compliance", 1, "Exemplary uniform", 2],
-    ["Uniform Compliance", 1, "Full marks at uniform inspection", 3],
-    ["Uniform Compliance", 2, "Uniform role model for the month", 5],
-    ["Personal Appearance & Grooming", 1, "Neat, regulation grooming", 2],
-    ["Personal Appearance & Grooming", 2, "Well-groomed all term", 5],
-    ["Punctuality & Attendance", 1, "Prompt to class", 1],
-    ["Punctuality & Attendance", 1, "On time every day this week", 2],
-    ["Punctuality & Attendance", 2, "Perfect attendance for the month", 6],
-    ["Punctuality & Attendance", 2, "Perfect attendance for the term", 10],
-    ["Classroom Conduct", 1, "Helpful contribution in class", 2],
-    ["Classroom Conduct", 1, "Outstanding homework or class work", 3],
-    ["Classroom Conduct", 1, "Clear improvement shown", 3],
-    ["Classroom Conduct", 2, "Helped a classmate learn", 5],
-    ["Classroom Conduct", 2, "Excellent CAP or project", 6],
-    ["Classroom Conduct", 2, "Top of class / academic achievement", 8],
-    ["Use of School Property", 1, "Took good care of books and equipment", 2],
-    ["Use of School Property", 1, "Honestly reported damage", 3],
-    ["Use of School Property", 2, "Helped repair or organise class resources", 5],
-    ["Compliance with Assembly Rules", 1, "Reverent during prayer", 1],
-    ["Compliance with Assembly Rules", 2, "Led assembly, prayer or a skit well", 6],
-    ["Respect for the Environment", 1, "Picked up litter without being asked", 2],
-    ["Respect for the Environment", 1, "Classroom tidy duty done well", 2],
-    ["Respect for the Environment", 2, "Led a clean-up or environmental project", 6],
-    ["Respect for Authority & Peers", 1, "Courtesy and respect", 2],
-    ["Respect for Authority & Peers", 1, "Kindness to a classmate", 2],
-    ["Respect for Authority & Peers", 2, "Peacemaker – helped resolve a conflict", 6],
-    ["Respect for Authority & Peers", 2, "Leadership or service to the school", 8],
-    ["Respect for Authority & Peers", 2, "Represented the school (sport, competition, community service)", 10]
+    ["Uniform Compliance", 1, "Full uniform worn correctly, with house button", 1, "Uniforms"],
+    ["Uniform Compliance", 2, "Uniform and grooming fully to handbook standard all month", 2, "Uniforms"],
+    ["Personal Appearance & Grooming", 1, "Neat, simple grooming to handbook standard", 1, "Uniforms 6–12"],
+    ["Punctuality & Attendance", 1, "Present for 7:40 assembly and on time all week", 1, "Assembly 1"],
+    ["Punctuality & Attendance", 2, "Perfect attendance and punctuality for the month", 2, "Student 3"],
+    ["Punctuality & Attendance", 3, "Perfect attendance and punctuality for the term", 3, "Student 3"],
+    ["Classroom Conduct", 1, "Prepared for class with all materials", 1, "Student 3"],
+    ["Classroom Conduct", 1, "All homework and CAPs completed on time", 2, "Student 4"],
+    ["Classroom Conduct", 2, "Outstanding class work or CAP", 2, "Student 5 (performance)"],
+    ["Classroom Conduct", 2, "Helped a classmate learn", 2, "Student 5 (productivity)"],
+    ["Classroom Conduct", 3, "Top of form or outstanding term results", 3, "Student 5 (performance)"],
+    ["Classroom Conduct", 3, "Marked improvement in performance", 3, "Student 5 (performance)"],
+    ["Classroom Conduct", 4, "Regional or national academic award", 4, "Mission"],
+    ["Use of School Property", 1, "Took good care of school property", 1, "Discipline 11"],
+    ["Use of School Property", 1, "Honestly reported accidental damage", 2, "Discipline 11 (integrity)"],
+    ["Compliance with Assembly Rules", 1, "Reverent and attentive during prayer", 1, "Assembly 2"],
+    ["Compliance with Assembly Rules", 2, "Led assembly, prayer or a skit well", 2, "Assembly 3"],
+    ["Respect for the Environment", 1, "Kept the classroom and grounds clean", 1, "Discipline 5"],
+    ["Respect for the Environment", 2, "Led a clean-up or environmental project", 2, "Discipline 5"],
+    ["Respect for Authority & Peers", 1, "Courtesy and respect to staff and classmates", 1, "Student 5 (courtesy)"],
+    ["Respect for Authority & Peers", 1, "Resolved a conflict peacefully or sought an adult's help", 2, "Discipline 16"],
+    ["Respect for Authority & Peers", 2, "Kindness and service to others", 2, "Ethos (Matthew 25:40)"],
+    ["Respect for Authority & Peers", 3, "Service to the school, Church or community", 3, "Carmelite mission: service"],
+    ["Respect for Authority & Peers", 3, "Leadership as prefect, house captain or class representative", 3, "Vision"],
+    ["Respect for Authority & Peers", 4, "Represented the College with distinction", 4, "Vision"],
+    ["Respect for Authority & Peers", 4, "Exceptional act of integrity, courage or compassion", 4, "Student 5 (integrity)"],
+    ["Respect for Authority & Peers", 5, "Lived the College's values with zeal all year", 5, "Motto: With zeal I am zealous"],
+    ["Respect for Authority & Peers", 5, "Brought honour to the College nationally or internationally", 5, "Vision"]
   ];
   const RESTORE = ["Restorative conversation", "Written reflection", "Apology (spoken or written)", "Restorative task / made amends",
     "Parent / guardian contacted", "Referred to form teacher", "Referred to Dean / Guidance"];
@@ -155,42 +167,44 @@
 <xf borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>
 <xf borderId="1" applyBorder="1"/>
 <xf fontId="1" fillId="5" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>${HOUSES.map((h, i) => `<xf fontId="${HOUSE_TEXT[h] === "#ffffff" ? 3 : 4}" fillId="${6 + i}" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>`).join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
-  // groups in the school's sheet order: Demerit L1, Demerit L2, Merit L1, Merit L2/3 (+ Dean referrals)
+  // groups in the school's sheet order: Demerit L1, Demerit L2, Merit L1, Merit L2 (then Levels 3–5)
   const GROUPS = [["demerit1", "Demerit Points - Level 1", "Order Mark (1-5 pts per infraction)", "Total Order Mark", 2],
-    ["demerit2", "Demerit Points - Level 2", "Conduct Mark (5-10 pts per infraction)", "Total Conduct Mark", 2],
-    ["merit1", "Merit Points - Level 1", "Order Mark (1-5 pts)", "Total Order Mark", 3],
-    ["merit2", "Merit Points - Level 2/3", "Conduct Mark (5-10 pts)", "Total Conduct Mark", 3]];
+    ["demerit2", "Demerit Points - Level 2", "Conduct Mark (1-5 pts per infraction)", "Total Conduct Mark", 2],
+    ["merit1", "Merit Points - Level 1", "Merit Mark (1-5 pts)", "Total Merit Mark", 3],
+    ["merit2", "Merit Points - Level 2", "Merit Mark - Good Conduct (1-5 pts)", "Total Good Conduct", 3]];
   function classSheet(info, rows) {
     const out = [[`FORM ${String(info.className).toUpperCase()} · VIRTUS (Courage, Excellence) · ${info.term}`], [], ["Student name", "House Assignment"], ["", ""], ["", ""]];
-    const merges = ["A1:AQ1", "A3:A5", "B3:B5"]; let c = 2;
+    const merges = ["A1:AV1", "A3:A5", "B3:B5"]; let c = 2;
     GROUPS.forEach((g) => {
       out[2][c] = g[1]; out[3][c] = g[2]; merges.push(`${col(c)}3:${col(c + 8)}3`, `${col(c)}4:${col(c + 8)}4`);
       CATS.forEach((k, i) => { out[4][c + i] = k; }); out[4][c + 8] = g[3]; c += 9;
     });
-    out[2][c] = "Level 3 · Dean referrals"; out[2][c + 1] = "Restored (pts)"; out[2][c + 2] = "NET (merits − demerits)"; out[2][c + 3] = "Correction step";
-    [c, c + 1, c + 2, c + 3].forEach((x) => merges.push(`${col(x)}3:${col(x)}5`));
+    const EXTRA = ["Demerits L3 · Major", "Demerits L4 · Severe", "Demerits L5 · Severe", "Merits L3 · Distinction", "Merits L4 · Honour", "Merits L5 · VIRTUS Excellence",
+      "Restored (pts)", "NET (merits − demerits)", "Correction step", "Merit award"];
+    EXTRA.forEach((t, k) => { out[2][c + k] = t; merges.push(`${col(c + k)}3:${col(c + k)}5`); });
     rows.forEach((r, i) => {
       const R = 6 + i, line = [r.full_name, r.house || ""]; let cc = 2;
       GROUPS.forEach((g) => { CATS.forEach((k) => line.push(r.cells?.[g[0] + "|" + k] || "")); line.push({ f: `SUM(${col(cc)}${R}:${col(cc + 7)}${R})` }); cc += 9; });
-      const l3 = CATS.reduce((a, k) => a + (r.cells?.["demerit3|" + k] || 0), 0);
-      line.push(l3 || "", r.restored || "", { f: `${col(28)}${R}+${col(37)}${R}-${col(10)}${R}-${col(19)}${R}-${col(38)}${R}` });
-      const s = step(r.demerits); line.push(s ? s[1] : "");
+      const lv = (g) => CATS.reduce((a, k) => a + (r.cells?.[g + "|" + k] || 0), 0) || "";
+      line.push(lv("demerit3"), lv("demerit4"), lv("demerit5"), lv("merit3"), lv("merit4"), lv("merit5"), r.restored || "",
+        { f: `${col(28)}${R}+${col(37)}${R}+${col(41)}${R}+${col(42)}${R}+${col(43)}${R}-${col(10)}${R}-${col(19)}${R}-${col(38)}${R}-${col(39)}${R}-${col(40)}${R}` });
+      const s = step(r.demerits), a = award(r.merits); line.push(s ? s[1] : "", a ? a[1] : "");
       out.push(line);
     });
-    const widths = [28, 22, ...Array(36).fill(11), 12, 11, 13, 12];
-    const style = (i, j) => i === 0 ? 1 : i >= 2 && i <= 4 ? (j < 2 ? 4 : j < 20 ? 2 : j < 38 ? 3 : 4) : j === 1 ? hx(rows[i - 5]?.house) : (j < 2 ? 6 : (j === 10 || j === 19 || j === 28 || j === 37 || j === 40) ? 7 : 5);
+    const widths = [28, 22, ...Array(36).fill(11), 12, 12, 12, 12, 12, 13, 11, 13, 12, 12];
+    const style = (i, j) => i === 0 ? 1 : i >= 2 && i <= 4 ? (j < 2 ? 4 : j < 20 ? 2 : j < 38 ? 3 : j < 41 ? 2 : j < 44 ? 3 : 4) : j === 1 ? hx(rows[i - 5]?.house) : (j < 2 ? 6 : (j === 10 || j === 19 || j === 28 || j === 37 || j === 45) ? 7 : 5);
     return sheetXml(out, merges, widths, style);
   }
   function masterSheet(term, all) {
-    const out = [[`MASTER SHEET · VIRTUS (Courage, Excellence) · ${term}`], [], ["FORM", "NAME", "HOUSE", "TOTAL DEMERITS LEVEL 1", "TOTAL DEMERITS LEVEL 2", "LEVEL 3 (DEAN)", "TOTAL MERITS LEVEL 1", "TOTAL MERITS LEVEL 2-3", "NET", "CORRECTION STEP", "MERIT AWARD"]];
+    const out = [[`MASTER SHEET · VIRTUS (Courage, Excellence) · ${term}`], [], ["FORM", "NAME", "HOUSE", "DEMERITS L1", "DEMERITS L2", "DEMERITS L3", "DEMERITS L4", "DEMERITS L5", "MERITS L1", "MERITS L2", "MERITS L3", "MERITS L4", "MERITS L5", "NET", "CORRECTION STEP", "MERIT AWARD"]];
     all.forEach(([cn, rows]) => rows.forEach((r) => {
       const sum = (g) => CATS.reduce((a, k) => a + (r.cells?.[g + "|" + k] || 0), 0);
-      const d1 = sum("demerit1"), d2 = sum("demerit2"), d3 = sum("demerit3"), m1 = sum("merit1"), m2 = sum("merit2");
-      const s = step(r.demerits), a = award(r.merits);
-      out.push([cn, r.full_name, r.house || "", d1, d2, d3, m1, m2, m1 + m2 - d1 - d2 - d3, s ? s[1] : "", a ? a[1] : ""]);
+      const d = [1, 2, 3, 4, 5].map((l) => sum("demerit" + l)), m = [1, 2, 3, 4, 5].map((l) => sum("merit" + l));
+      const s = step(r.demerits), a = award(r.merits), tot = (x) => x.reduce((p, q) => p + q, 0);
+      out.push([cn, r.full_name, r.house || "", ...d, ...m, tot(m) - tot(d), s ? s[1] : "", a ? a[1] : ""]);
     }));
     const flat = all.flatMap(([, rows]) => rows);
-    return sheetXml(out, ["A1:K1"], [12, 28, 22, 14, 14, 12, 14, 14, 10, 14, 14], (i, j) => i === 0 ? 1 : i === 2 ? 4 : i > 2 ? (j === 2 ? hx(flat[i - 3]?.house) : j < 3 ? 6 : 5) : 0)
+    return sheetXml(out, ["A1:P1"], [12, 28, 22, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 10, 14, 14], (i, j) => i === 0 ? 1 : i === 2 ? 4 : i > 2 ? (j === 2 ? hx(flat[i - 3]?.house) : j < 3 ? 6 : 5) : 0)
       .replace(/<pane[^>]*\/>/, `<pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/>`);
   }
   function houseSheet(term, houses) {
@@ -232,5 +246,5 @@
     return zip(files);
   }
 
-  window.VIRTUS = { CATS, SHORT, HOUSES, HOUSE_COLOUR, HOUSE_TEXT, LEVELS, DEMERITS: D, MERITS: M, RESTORE, LADDER, AWARDS, step, award, workbook };
+  window.VIRTUS = { CATS, SHORT, HOUSES, HOUSE_COLOUR, HOUSE_TEXT, LEVELS, LEVEL_ACTION, DEMERITS: D, MERITS: M, RESTORE, LADDER, AWARDS, step, award, workbook };
 })();

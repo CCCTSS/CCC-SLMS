@@ -143,7 +143,7 @@ const ERR = {
   cannot_demote_self: "You can't remove your own admin access.", bad_email: "Please check the email address(es).", student_not_in_class: "That student isn't in the chosen class.",
   email_not_configured: "Email isn't set up yet: the Microsoft 365 connection needs to be added in Supabase (see the setup steps).", no_sender: "Set the \"Send from\" mailbox first.", no_recipients: "Add the administrator email(s) first.", microsoft_sign_in_failed: "Microsoft 365 refused the sign-in. Check the app registration and secret.", send_failed: "Microsoft 365 didn't send the email. Check the \"Send from\" mailbox and the Mail.Send permission.", bad_timetable: "That isn't a timetable export file.", future_date: "Attendance can't be recorded for a future date.",
   duplicate: "That name is already in use.", not_teacher: "Choose a teacher.",
-  bad_date: "The \"show until\" date can't be in the past.", no_student: "No student has that username. Check Admin → Students.", need_restorative: "Choose the restorative step for a demerit.", too_old: "Merits and demerits can be recorded up to 30 days back.", dean_only: "Only a Dean of Discipline or the administrator can restore a Level 3 demerit.", bad_input: "Please check the form and try again."
+  bad_date: "The \"show until\" date can't be in the past.", no_student: "No student has that username. Check Admin → Students.", need_restorative: "Choose the restorative step for a demerit.", too_old: "Merits and demerits can be recorded up to 30 days back.", dean_only: "Only a Dean of Discipline or the administrator can restore a Level 3 demerit.", admin_only: "Only the administrator (Principal's office) can restore a Level 4 or 5 demerit.", bad_input: "Please check the form and try again."
 };
 
 /* ---------- state ---------- */
@@ -769,7 +769,9 @@ async function vtRecord(bar) {
   if (!mine.some((c) => c.id === st.c)) st.c = mine[0].id;
   const studs = st.c ? await rpc("slms_class_students", { p_class: st.c }) : [];
   const recent = await rpc("slms_virtus_recent");
-  const cat = (st.k === "merit" ? VIRTUS.MERITS : VIRTUS.DEMERITS).filter((x) => x[0] === st.cat && x[1] === st.l);
+  const pool = (st.k === "merit" ? VIRTUS.MERITS : VIRTUS.DEMERITS).filter((x) => x[1] === st.l);
+  if (!pool.some((x) => x[0] === st.cat) && pool.length) st.cat = pool[0][0];
+  const cat = pool.filter((x) => x[0] === st.cat);
   const lv = VIRTUS.LEVELS[st.k].find((x) => x[0] === st.l) || VIRTUS.LEVELS[st.k][0];
   shell(`${vtBanner("Record a merit or demerit")}${bar}
     <form class="card" id="vf"><div class="row" style="align-items:center;margin-bottom:12px"><div class="vt-k"><button type="button" data-vk="merit" class="merit ${st.k === "merit" ? "on" : ""}">＋ Merit</button><button type="button" data-vk="demerit" class="demerit ${st.k === "demerit" ? "on" : ""}">− Demerit</button></div>
@@ -778,14 +780,16 @@ async function vtRecord(bar) {
       <label>Find a student<input id="vq" placeholder="Type a name…"></label></div>
     <div class="row" style="justify-content:space-between"><span class="muted">Tick one or more students${st.k === "merit" ? " (e.g. a whole group that helped)" : ""}.</span><span class="muted"><a href="#" id="vall">Select all</a> · <a href="#" id="vnone">Clear</a> · <b id="vn">0</b> selected</span></div>
     <div class="vt-stu">${studs.map((u) => `<label data-n="${esc(u.full_name.toLowerCase())}"><input type="checkbox" name="s" value="${u.id}"> ${esc(u.full_name)}</label>`).join("") || `<span class="muted">No students in this class.</span>`}</div>
-    <div class="row"><label>Level<select id="vl">${VIRTUS.LEVELS[st.k].map(([n, l, a, b]) => opt(n, `${l} (${a}–${b} pts)`, n === st.l)).join("")}</select></label>
-      <label>Category<select id="vcat">${VIRTUS.CATS.map((c) => opt(c, c, c === st.cat)).join("")}</select></label></div>
-    <div class="row"><label style="flex:3 1 320px">${st.k === "merit" ? "What she did well" : "Behaviour (from the Student Handbook)"}<select name="b">${cat.map(([, , t, p]) => opt(t + "|" + p, `${t} · ${p} pts`)).join("")}${opt("other|" + lv[2], "Other – describe in the comment")}</select></label>
-      <label style="flex:1 1 120px">Points (${lv[2]}–${lv[3]})<input type="number" name="p" min="${lv[2]}" max="${lv[3]}" value="${cat[0]?.[3] || lv[2]}" required></label>
+    <div class="row"><label>Level<select id="vl">${VIRTUS.LEVELS[st.k].map(([n, l]) => opt(n, `${l} (1–5 pts)`, n === st.l)).join("")}</select></label>
+      <label>Category<select id="vcat">${VIRTUS.CATS.map((c) => opt(c, c + (pool.some((x) => x[0] === c) ? "" : " (describe in comment)"), c === st.cat)).join("")}</select></label></div>
+    <p class="muted" style="margin:-4px 0 10px"><b>${esc(lv[1])}:</b> ${esc(VIRTUS.LEVEL_ACTION[st.k][st.l])}</p>
+    <div class="row"><label style="flex:3 1 320px">${st.k === "merit" ? "What she did well" : "Behaviour (from the Student Handbook)"}<select name="b">${cat.map(([, , t, p2, ref]) => opt(t + "|" + p2, `${t} · Handbook: ${ref}`)).join("")}${opt("other|" + Math.min(5, st.l), "Other – describe in the comment")}</select></label>
+      <label style="flex:1 1 120px">Points (1–5)<select name="p" style="font-weight:800;color:${st.k === "merit" ? "var(--ok)" : "var(--bad)"}">${[1, 2, 3, 4, 5].map((n) => opt(n, (st.k === "merit" ? "+" : "−") + n, n === Number(cat[0]?.[3] || Math.min(5, st.l)))).join("")}</select></label>
       <label style="flex:1 1 150px">Date<input type="date" name="d" value="${today()}" max="${today()}" min="${daysAgo(30)}" required></label></div>
     ${st.k === "demerit" ? `<label>♥ Restorative step taken<select name="r" required>${opt("", "Choose…")}${VIRTUS.RESTORE.map((r) => opt(r, r)).join("")}</select></label>` : ""}
     <label>Comment (the student and her parent can see this)<textarea name="n" maxlength="1000" style="min-height:60px" placeholder="${st.k === "merit" ? "e.g. Helped a new student find her classes all week." : "e.g. Reminded twice during the lesson; we spoke after class and she apologised."}"></textarea></label>
-    ${st.l === 3 ? `<div class="note" style="background:#fde8e6"><b>Level 3 is serious.</b> Saving also sends an urgent report to the Dean's Desk for each student, as the National School Code of Conduct requires.</div>` : ""}
+    ${st.k === "demerit" && st.l >= 3 ? `<div class="note" style="background:#fde8e6"><b>${esc(lv[1])} is serious.</b> Saving also sends ${st.l >= 4 ? "an <b>urgent</b> report" : "a report"} to the Dean's Desk for each student, as the Student Handbook requires.${st.l >= 4 ? " The Principal must be informed." : ""}</div>` : ""}
+    ${st.k === "merit" && st.l >= 3 ? `<div class="note" style="background:#e3f4e8"><b>${esc(lv[1])}.</b> ${esc(VIRTUS.LEVEL_ACTION.merit[st.l])} She will appear in Follow-up → Commendations.</div>` : ""}
     <div class="row" style="margin-top:12px"><button class="btn ${st.k === "demerit" ? "brown" : ""}">${st.k === "merit" ? "Award merit" : "Record demerit"}</button><span class="muted">Term: <b>${esc(currentTerm())}</b></span></div></form>
     <div class="card"><h3>Recorded by you</h3><p class="muted" style="margin-top:0">You can undo an entry for 24 hours.</p>${recent.length ? recent.map((e) => vtEvent(e, { who: `${e.student} (${e.class || ""})`, del: true })).join("") : `<div class="empty">Nothing recorded yet.</div>`}</div>`);
   const f = $("#vf"), cnt = () => { $("#vn").textContent = f.querySelectorAll("[name=s]:checked").length; };
@@ -797,13 +801,12 @@ async function vtRecord(bar) {
   $("#vc").addEventListener("change", (e) => { st.c = e.target.value; vtRecord(bar); });
   $("#vl").addEventListener("change", (e) => { st.l = Number(e.target.value); vtRecord(bar); });
   $("#vcat").addEventListener("change", (e) => { st.cat = e.target.value; vtRecord(bar); });
-  f.b.addEventListener("change", () => { f.p.value = f.b.value.split("|")[1]; });
   f.addEventListener("submit", (e) => {
     e.preventDefault(); const ids = [...f.querySelectorAll("[name=s]:checked")].map((x) => x.value);
     if (!ids.length) return toast("Tick at least one student.", true);
-    const [beh] = f.b.value.split("|"); const other = beh === "other";
+    const [beh] = f.b.value.split("|"), other = beh === "other";
     if (other && !f.n.value.trim()) return toast("Describe the behaviour in the comment.", true);
-    if (st.l === 3 && !confirm(`Record a Level 3 demerit for ${ids.length} student${ids.length > 1 ? "s" : ""}? An urgent report goes to the Dean's Desk.`)) return;
+    if (st.k === "demerit" && st.l >= 3 && !confirm(`Record a Level ${st.l} demerit for ${ids.length} student${ids.length > 1 ? "s" : ""}? A report goes to the Dean's Desk.`)) return;
     busy(f.querySelector("button.btn"), async () => {
       const n = await rpc("slms_virtus_record", { p_students: ids, p_kind: st.k, p_level: st.l, p_category: st.cat,
         p_behaviour: other ? f.n.value.trim().slice(0, 200) : beh, p_points: Number(f.p.value), p_note: other ? "" : f.n.value,
@@ -811,6 +814,7 @@ async function vtRecord(bar) {
       toast(`${st.k === "merit" ? "Merit" : "Demerit"} recorded for ${n} student${n > 1 ? "s" : ""}.`); vtRecord(bar);
     });
   });
+  f.b.addEventListener("change", () => { f.p.value = f.b.value.split("|")[1]; });
   vtWireEvents(() => vtRecord(bar));
 }
 async function vtSheet(bar) {
@@ -825,11 +829,11 @@ async function vtSheet(bar) {
       <label>Term<select id="vst">${termOptions().map((t) => opt(t, t, t === st.term)).join("")}</select></label>
       <button class="btn gold" id="vx">Export class to Excel</button>${classes.length > 1 ? `<button class="btn ghost" id="vxa">Export all ${classes.length} classes</button>` : ""}<button class="btn ghost" onclick="print()">Print</button></div></div>
     <div class="card"><h3>${esc(cls(st.c)?.name)} · ${esc(st.term)}</h3><p class="muted" style="margin-top:0">Points this term. Restored demerits don't count. Click a name to see her record${isAdmin() || isDean() || isFT(cls(st.c)) ? " and restore demerits" : ""}.</p>
-    <div class="tw"><table><tr><th>Student</th><th>House</th><th>Demerits L1</th><th>Demerits L2</th><th>L3 (Dean)</th><th>Merits L1</th><th>Merits L2/3</th><th>Restored</th><th>Net</th><th>Step / Award</th></tr>
-    ${rows.map((r) => { const d1 = sum(r, "demerit1"), d2 = sum(r, "demerit2"), d3 = sum(r, "demerit3"), m1 = sum(r, "merit1"), m2 = sum(r, "merit2"), net = m1 + m2 - d1 - d2 - d3, s = VIRTUS.step(r.demerits), a = VIRTUS.award(r.merits);
+    <div class="tw"><table><tr><th>Student</th><th>House</th><th>Demerits L1</th><th>Demerits L2</th><th>Demerits L3–5</th><th>Merits L1</th><th>Merits L2</th><th>Merits L3–5</th><th>Restored</th><th>Net</th><th>Step / Award</th></tr>
+    ${rows.map((r) => { const d1 = sum(r, "demerit1"), d2 = sum(r, "demerit2"), d3 = sum(r, "demerit3") + sum(r, "demerit4") + sum(r, "demerit5"), m1 = sum(r, "merit1"), m2 = sum(r, "merit2"), m3 = sum(r, "merit3") + sum(r, "merit4") + sum(r, "merit5"), net = m1 + m2 + m3 - d1 - d2 - d3, s = VIRTUS.step(r.demerits), a = VIRTUS.award(r.merits);
       return `<tr><td><a href="#" data-vstu="${r.id}"><b>${esc(r.full_name)}</b></a></td><td>${hchip(r.house)}</td><td class="c">${d1 || ""}</td><td class="c">${d2 || ""}</td><td class="c">${d3 ? `<span class="step">${d3}</span>` : ""}</td>
-        <td class="c">${m1 || ""}</td><td class="c">${m2 || ""}</td><td class="c muted">${r.restored || ""}</td><td class="c"><b style="color:${net < 0 ? "var(--bad)" : net > 0 ? "var(--ok)" : "var(--muted)"}">${net > 0 ? "+" : ""}${net}</b></td>
-        <td>${s ? `<span class="step">${s[1]}</span> ` : ""}${a ? `<span class="award">${a[1]}</span>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="10">No students in this class.</td></tr>`}</table></div></div>
+        <td class="c">${m1 || ""}</td><td class="c">${m2 || ""}</td><td class="c">${m3 ? `<span class="award">${m3}</span>` : ""}</td><td class="c muted">${r.restored || ""}</td><td class="c"><b style="color:${net < 0 ? "var(--bad)" : net > 0 ? "var(--ok)" : "var(--muted)"}">${net > 0 ? "+" : ""}${net}</b></td>
+        <td>${s ? `<span class="step">${s[1]}</span> ` : ""}${a ? `<span class="award">${a[1]}</span>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="11">No students in this class.</td></tr>`}</table></div></div>
     <div id="vdet"></div>`);
   $("#vsc").addEventListener("change", (e) => { st.c = e.target.value; vtSheet(bar); });
   $("#vst").addEventListener("change", (e) => { st.term = e.target.value; vtSheet(bar); });
@@ -854,14 +858,17 @@ async function vtDetail(id, name, term, reload) {
 async function vtFollow(bar) {
   const term = S.sub.vft || currentTerm();
   const rows = await rpc("slms_virtus_followup", { p_term: term });
-  shell(`${vtBanner("Follow-up: students on the correction ladder")}${bar}
+  shell(`${vtBanner("Follow-up: correction ladder and commendations")}${bar}
     <div class="card noprint"><div class="row"><label style="max-width:260px">Term<select id="vft">${termOptions().map((t) => opt(t, t, t === term)).join("")}</select></label></div>
-      <p class="muted" style="margin:0">Students in ${isAdmin() || isDean() ? "the whole school" : "your assigned classes"} with 10 or more demerit points this term, or any Level 3 referral. Restoring demerits after the student makes amends moves her back down the ladder.</p></div>
-    ${rows.length ? `<div class="card"><div class="tw"><table><tr><th>Student</th><th>Class</th><th>House</th><th>Demerits</th><th>Merits</th><th>L3</th><th>Step</th><th>What happens next</th></tr>
-      ${rows.map((r) => { const s = VIRTUS.step(r.demerits || 0); return `<tr><td><a href="#" data-vstu="${r.id}"><b>${esc(r.full_name)}</b></a></td><td>${esc(r.class || "")}</td><td>${hchip(r.house)}</td>
-        <td class="c"><b style="color:var(--bad)">${r.demerits || 0}</b></td><td class="c" style="color:var(--ok)">${r.merits}</td><td class="c">${r.level3 ? `<span class="step">${r.level3}</span>` : ""}</td>
-        <td>${s ? `<span class="step">${s[1]}</span>` : r.level3 ? `<span class="step">Dean</span>` : ""}</td><td class="muted">${esc(s ? s[2] : "Level 3 referral: see the Dean's Desk.")}</td></tr>`; }).join("")}</table></div></div>`
-      : `<div class="empty">No students need follow-up this term. 🙏</div>`}<div id="vdet"></div>`);
+      <p class="muted" style="margin:0">Students in ${isAdmin() || isDean() ? "the whole school" : "your assigned classes"} with 10 or more demerit points this term or a Level 3–5 demerit, and students to commend for a Level 3–5 merit. Restoring demerits after the student makes amends moves her back down the ladder.</p></div>
+    ${(() => { const dem = rows.filter((r) => r.demerits >= 10 || r.level3 > 0), com = rows.filter((r) => (r.top_merit || 0) >= 3);
+      return `<div class="card"><h3>Correction ladder</h3>${dem.length ? `<div class="tw"><table><tr><th>Student</th><th>Class</th><th>House</th><th>Demerits</th><th>Merits</th><th>Highest level</th><th>Step</th><th>What happens next</th></tr>
+      ${dem.map((r) => { const s = VIRTUS.step(r.demerits || 0), tl = r.top_demerit || 0; return `<tr><td><a href="#" data-vstu="${r.id}"><b>${esc(r.full_name)}</b></a></td><td>${esc(r.class || "")}</td><td>${hchip(r.house)}</td>
+        <td class="c"><b style="color:var(--bad)">${r.demerits || 0}</b></td><td class="c" style="color:var(--ok)">${r.merits}</td><td class="c">${tl >= 3 ? `<span class="step">L${tl}</span>` : tl ? "L" + tl : ""}</td>
+        <td>${s ? `<span class="step">${s[1]}</span>` : ""}</td><td class="muted">${esc(tl >= 3 ? VIRTUS.LEVEL_ACTION.demerit[tl] : s ? s[2] : "")}</td></tr>`; }).join("")}</table></div>` : `<div class="empty">No students need follow-up this term. 🙏</div>`}</div>
+      <div class="card"><h3>Commendations</h3><p class="muted" style="margin-top:0">Students with a Level 3–5 merit this term, to recognise at assembly or Presentation Day.</p>${com.length ? `<div class="tw"><table><tr><th>Student</th><th>Class</th><th>House</th><th>Merits</th><th>Highest level</th><th>Recognition</th></tr>
+      ${com.map((r) => `<tr><td><a href="#" data-vstu="${r.id}"><b>${esc(r.full_name)}</b></a></td><td>${esc(r.class || "")}</td><td>${hchip(r.house)}</td><td class="c" style="color:var(--ok)"><b>${r.merits}</b></td>
+        <td><span class="award">${esc(vtLevel("merit", r.top_merit).replace(/^Level \d · /, ""))}</span></td><td class="muted">${esc(VIRTUS.LEVEL_ACTION.merit[r.top_merit])}</td></tr>`).join("")}</table></div>` : `<div class="empty">No Level 3–5 merits yet this term.</div>`}</div>`; })()}<div id="vdet"></div>`);
   $("#vft").addEventListener("change", (e) => { S.sub.vft = e.target.value; vtFollow(bar); });
   document.querySelectorAll("[data-vstu]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); vtDetail(a.dataset.vstu, byId(rows, a.dataset.vstu)?.full_name, term, () => vtFollow(bar)); }));
 }
@@ -878,20 +885,21 @@ async function vtHouses(bar) {
   $("#vht").addEventListener("change", (e) => { S.sub.vht = e.target.value; vtHouses(bar); });
 }
 function vtGuide(bar) {
-  const list = (arr, k) => VIRTUS.CATS.map((c) => { const it = arr.filter((x) => x[0] === c); return it.length ? `<tr><td><b>${esc(c)}</b></td><td>${[1, 2, 3].map((l) => it.filter((x) => x[1] === l).map((x) => `${esc(x[2])} <span class="muted">(${x[3]})</span>`).join("<br>")).map((t) => t || `<span class="muted">—</span>`).slice(0, k === "merit" ? 2 : 3).map((t) => t).join("</td><td>")}</td></tr>` : ""; }).join("");
+  const lvTable = (k) => `<div class="tw"><table><tr><th>Level</th><th>Points</th><th>Who acts</th><th>Behaviours (suggested points · Student Handbook rule)</th></tr>${VIRTUS.LEVELS[k].map(([l, name, a, b]) => {
+    const ex = (k === "merit" ? VIRTUS.MERITS : VIRTUS.DEMERITS).filter((x) => x[1] === l);
+    return `<tr><td><b>${esc(name)}</b></td><td style="white-space:nowrap">1–5</td><td class="muted">${esc(VIRTUS.LEVEL_ACTION[k][l])}</td>
+      <td>${ex.map((x) => `${esc(x[2])} <span class="muted">(${x[3]} pt${x[3] > 1 ? "s" : ""} · Handbook: ${esc(x[4])})</span>`).join("<br>")}</td></tr>`; }).join("")}</table></div>`;
   shell(`${vtBanner("Guide")}${bar}
-    <div class="card"><h3>VIRTUS: Courage, Excellence</h3><p>VIRTUS (Latin for courage and excellence) is the College's merit and demerit system, built on the school's Merit-Demerit sheet and the Student Handbook. It follows our Carmelite ethos: we correct behaviour <b>with love</b>, so every demerit comes with a restorative step, and a demerit can be <b>restored</b> (taken off her total) once the student has made amends. Merits are given generously and earn points for her House.</p>
-    <ul><li><b>Level 1 – Order mark (1–5 pts):</b> minor breaches of the uniform, grooming, punctuality, classroom, assembly and environment rules.</li>
-    <li><b>Level 2 – Conduct mark (5–10 pts):</b> serious or repeated breaches.</li>
-    <li><b>Level 3 – Serious (10–20 pts):</b> offences the National School Code of Conduct treats as severe (fighting, threats, bullying, drugs, vandalism, cheating in an exam, cyberbullying, sexual harassment). Saving one sends an urgent report to the Dean automatically. Only the Dean or the administrator can restore it.</li>
-    <li><b>Merits</b> mirror the sheet: Level 1 Order (1–5 pts) and Level 2/3 Conduct (5–10 pts).</li>
-    <li><b>Who can record:</b> teachers record for the classes assigned to them (subject teacher or form teacher). Deans of Discipline and the administrator can record for every class. Form teachers and Deans can restore demerits.</li>
-    <li>Students and parents see every merit and demerit, the comment and the restorative step in their portal. Teachers' identities are shown so families know whom to speak with.</li></ul></div>
-    <div class="grid"><div class="card"><h3>The correction ladder</h3><p class="muted" style="margin-top:0">Demerit points this term, after restorations.</p><div class="tw"><table><tr><th>Points</th><th>Step</th><th>Action</th></tr>${VIRTUS.LADDER.map(([p, s, a]) => `<tr><td><b>${p}+</b></td><td><span class="step">${s}</span></td><td>${esc(a)}</td></tr>`).join("")}</table></div></div>
-    <div class="card"><h3>Merit awards</h3><p class="muted" style="margin-top:0">Merit points this term.</p><div class="tw"><table><tr><th>Points</th><th>Award</th><th>Recognition</th></tr>${VIRTUS.AWARDS.map(([p, s, a]) => `<tr><td><b>${p}+</b></td><td><span class="award">${s}</span></td><td>${esc(a)}</td></tr>`).join("")}</table></div>
-    <h3 style="margin-top:16px">Restorative steps</h3><ul class="muted">${VIRTUS.RESTORE.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></div></div>
-    <div class="card"><h3>Demerits (points in brackets are the default)</h3><div class="tw"><table><tr><th>Category</th><th>Level 1 · Order mark</th><th>Level 2 · Conduct mark</th><th>Level 3 · Dean</th></tr>${list(VIRTUS.DEMERITS, "demerit")}</table></div></div>
-    <div class="card"><h3>Merits</h3><div class="tw"><table><tr><th>Category</th><th>Level 1 · Order mark</th><th>Level 2/3 · Conduct mark</th></tr>${list(VIRTUS.MERITS, "merit")}</table></div></div>`);
+    <div class="card"><h3>VIRTUS: Courage, Excellence</h3><p>VIRTUS (Latin for courage and excellence) is the College's merit and demerit system. It uses the school's Merit-Demerit sheet (the 8 categories, Order Marks and Conduct Marks, 1–5 points) and takes every behaviour and level from the <b>Student Handbook</b>: Uniforms, Discipline &amp; Conduct, Assembly Rules, Medical Emergencies and the Student and Parent responsibilities. The handbook's consequences set the levels: what it says brings automatic suspension is Level 4, and what it says may bring expulsion or law enforcement is Level 5, in line with the National School Code of Conduct. Merits reward the values the handbook asks of every student: respect, responsibility, integrity, courtesy, productivity and performance, with the Carmelite values of prayer, community and service. It follows our Carmelite ethos: every demerit comes with a restorative step, and a demerit can be <b>restored</b> (taken off her total) once she has made amends. Merits are given generously and earn points for her House.</p>
+    <ul><li><b>Who can record:</b> teachers record for the classes assigned to them (subject teacher or form teacher). Deans of Discipline and the administrator can record for every class.</li>
+    <li><b>Who can restore:</b> form teachers and Deans restore Level 1–2 demerits; only a Dean or the administrator restores Level 3; only the administrator (Principal's office) restores Level 4–5.</li>
+    <li>Level 3–5 demerits go to the Dean's Desk automatically (Levels 4–5 as urgent). Level 3–5 merits appear under Follow-up → Commendations.</li>
+    <li>Students and parents see every merit and demerit, the comment and the restorative step in their portal.</li></ul></div>
+    <div class="card"><h3>Merit levels</h3>${lvTable("merit")}</div>
+    <div class="card"><h3>Demerit levels</h3>${lvTable("demerit")}</div>
+    <div class="grid"><div class="card"><h3>The correction ladder</h3><p class="muted" style="margin-top:0">Demerit points this term, after restorations.</p><div class="tw"><table><tr><th>Points</th><th>Step</th><th>Action</th></tr>${VIRTUS.LADDER.map(([p, s2, a]) => `<tr><td><b>${p}+</b></td><td><span class="step">${s2}</span></td><td>${esc(a)}</td></tr>`).join("")}</table></div></div>
+    <div class="card"><h3>Merit awards</h3><p class="muted" style="margin-top:0">Merit points this term.</p><div class="tw"><table><tr><th>Points</th><th>Award</th><th>Recognition</th></tr>${VIRTUS.AWARDS.map(([p, s2, a]) => `<tr><td><b>${p}+</b></td><td><span class="award">${s2}</span></td><td>${esc(a)}</td></tr>`).join("")}</table></div>
+    <h3 style="margin-top:16px">Restorative steps</h3><ul class="muted">${VIRTUS.RESTORE.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></div></div>`);
 }
 async function viewMyVirtus() {
   const [kids, houses] = await Promise.all([rpc("slms_virtus_mine"), rpc("slms_virtus_houses", { p_term: currentTerm() }).catch(() => [])]);

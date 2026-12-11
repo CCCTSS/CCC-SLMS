@@ -89,6 +89,32 @@ th{background:var(--tint);color:var(--brown);font-size:13px}
  .rep{page-break-after:always;break-after:page;box-shadow:none;margin:0;padding:0;max-width:none}.rep:last-child{page-break-after:auto}
  body.printone .rep:not(.pick){display:none}}
 .enl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 14px;margin:8px 0 14px}.enl label{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:400}.enl input{width:auto}tr.sel td{background:#fff6dc}
+.kid{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.kid .av{width:54px;height:54px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font:700 22px Georgia,serif}
+.kid b{font-size:20px;color:var(--navy);font-family:"Source Serif 4",Georgia,serif}
+.live{margin-left:auto;font-size:12px;color:var(--ok);font-weight:700}.live:before{content:"● "}
+td.c{font-weight:700;text-align:center;white-space:nowrap}.done{color:var(--ok)}
+.miss{background:#fde8e6;color:var(--bad);border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700}
+.ns{color:#a8998b;font-size:12px;font-weight:600}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin:4px 0 12px}
+.kids{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.kids button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-weight:700;color:var(--brown);cursor:pointer}.kids button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.pcards{display:none}
+.pcard{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.pcard .g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.pcard .g div{background:var(--tint);border-radius:8px;padding:6px 8px;font-size:12px;color:var(--muted)}.pcard .g div b{display:block;font-size:15px}
+@media(max-width:700px){.ptable{display:none}.pcards{display:block}}
+.vt-k{display:inline-flex;border:1px solid #cdbbab;border-radius:12px;overflow:hidden}.vt-k button{border:0;background:#fff;padding:10px 18px;font-weight:800;cursor:pointer;color:var(--muted)}
+.vt-k button.on.merit{background:var(--ok);color:#fff}.vt-k button.on.demerit{background:var(--bad);color:#fff}
+.vt-banner{background:linear-gradient(120deg,var(--navy),var(--blue));color:#fff;border-radius:16px;padding:18px 22px;margin-bottom:16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.vt-banner b{font-family:"Source Serif 4",Georgia,serif;font-size:24px;letter-spacing:.08em}.vt-banner span{color:#dce6fb}.vt-banner img{width:46px}
+.vt-stu{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px;max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px;margin:6px 0 12px}
+.vt-stu label{display:flex;flex-direction:row;gap:8px;align-items:center;font-weight:400;margin:0;color:var(--ink)}.vt-stu input{width:auto;margin:0}
+.hchip{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;color:#fff;white-space:nowrap}
+.pts{font-weight:800}.pts.m{color:var(--ok)}.pts.d{color:var(--bad)}.pts.r{color:#a8998b;text-decoration:line-through}
+.hbar{display:flex;align-items:center;gap:12px;margin:10px 0}.hbar .n{width:210px;font-weight:700}.hbar .b{flex:1;background:var(--tint);border-radius:999px;height:26px;overflow:hidden}.hbar .b div{height:100%;border-radius:999px;display:flex;align-items:center;justify-content:flex-end;padding-right:10px;color:#fff;font-weight:800;font-size:13px;min-width:44px}
+.step{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:800;background:#fde8e6;color:var(--bad)}.award{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:800;background:#fff4d6;color:#7a5600}
+.vt-ev{border:1px solid var(--line);border-left:5px solid var(--bad);border-radius:12px;padding:10px 14px;margin-bottom:8px;background:#fff}.vt-ev.merit{border-left-color:var(--ok)}.vt-ev.restored{border-left-color:#a8998b;opacity:.85}
+.vt-ev .h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+@media(max-width:640px){.hbar .n{width:120px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -98,6 +124,7 @@ th{background:var(--tint);color:var(--brown);font-size:13px}
 <script src="capsheet.js"></script>
 <script src="lessonplan-template.js"></script>
 <script src="lessonplan.js"></script>
+<script src="virtus.js"></script>
 <script>
 "use strict";
 /* ---------- settings (publishable key is safe to include; all access is checked in the database) ---------- */
@@ -116,7 +143,7 @@ const ERR = {
   cannot_demote_self: "You can't remove your own admin access.", bad_email: "Please check the email address(es).", student_not_in_class: "That student isn't in the chosen class.",
   email_not_configured: "Email isn't set up yet: the Microsoft 365 connection needs to be added in Supabase (see the setup steps).", no_sender: "Set the \"Send from\" mailbox first.", no_recipients: "Add the administrator email(s) first.", microsoft_sign_in_failed: "Microsoft 365 refused the sign-in. Check the app registration and secret.", send_failed: "Microsoft 365 didn't send the email. Check the \"Send from\" mailbox and the Mail.Send permission.", bad_timetable: "That isn't a timetable export file.", future_date: "Attendance can't be recorded for a future date.",
   duplicate: "That name is already in use.", not_teacher: "Choose a teacher.",
-  bad_date: "The \"show until\" date can't be in the past.", bad_input: "Please check the form and try again."
+  bad_date: "The \"show until\" date can't be in the past.", no_student: "No student has that username. Check Admin → Students.", need_restorative: "Choose the restorative step (Correction with Love) for a demerit.", too_old: "Merits and demerits can be recorded up to 30 days back.", dean_only: "Only a Dean of Discipline or the administrator can restore a Level 3 demerit.", bad_input: "Please check the form and try again."
 };
 
 /* ---------- state ---------- */
@@ -159,6 +186,7 @@ async function busy(btn, fn) { if (btn) btn.disabled = true; try { return await 
 const isStaff = () => ["teacher", "hod", "admin"].includes(S.me?.role);
 const isHod = () => ["hod", "admin"].includes(S.me?.role);
 const isAdmin = () => S.me?.role === "admin";
+const isParent = () => S.me?.role === "parent";
 const subj = (id) => byId(S.look?.subjects, id);
 const cls = (id) => byId(S.look?.classes, id);
 const isFT = (c) => !!c && (c.form_teacher_id === S.me.id || c.form_teacher2_id === S.me.id);
@@ -195,15 +223,17 @@ function shell(body) {
 function roleLabel() {
   const r = S.me.role;
   if (r === "student") return S.me.class ? "Student · " + S.me.class.name : "Student";
+  if (r === "parent") return "Parent / Guardian";
   if (r === "hod") return "Head of Department · " + (S.me.department || "");
   if (r === "admin") return "Administrator";
   return "Teacher" + (S.me.department ? " · " + S.me.department : "");
 }
 function tabsFor() {
   const r = S.me?.role, t = [];
-  if (r === "student") return [{ id: "learn", label: "My Lessons" }, { id: "notices", label: "Notices" }, { id: "mymarks", label: "My Marks" }, { id: "myroll", label: "My Attendance" }, { id: "account", label: "Account" }];
+  if (r === "parent") return [{ id: "progress", label: "Progress & Marks" }, { id: "proll", label: "Attendance" }, { id: "pvirtus", label: "Conduct" }, { id: "notices", label: "Notices" }, { id: "account", label: "Account" }];
+  if (r === "student") return [{ id: "learn", label: "My Lessons" }, { id: "notices", label: "Notices" }, { id: "mymarks", label: "My Marks" }, { id: "myroll", label: "My Attendance" }, { id: "myvirtus", label: "My Conduct" }, { id: "account", label: "Account" }];
   t.push({ id: "home", label: "Dashboard" }, { id: "notices", label: "Notices" }, { id: "plans", label: "Lesson Plans" }, { id: "res", label: "Syllabus & Resources" },
-    { id: "roll", label: "Attendance" }, { id: "report", label: "Attendance Reports", badge: S.alerts || "" }, { id: "cap", label: "CAP Marks" });
+    { id: "roll", label: "Attendance" }, { id: "report", label: "Attendance Reports", badge: S.alerts || "" }, { id: "cap", label: "CAP Marks" }, { id: "virtus", label: "VIRTUS" });
   if (S.look && reportClasses().length) t.push({ id: "sreport", label: "Student Reports" });
   t.push({ id: "fb", label: "Feedback to HOD" }, { id: "dean", label: "Report to Dean" });
   if (isDean()) t.push({ id: "desk", label: "Dean's Desk", badge: S.roles?.dean_new || "" });
@@ -212,17 +242,17 @@ function tabsFor() {
   t.push({ id: "account", label: "Account" });
   return t;
 }
-function go(tab) { S.tab = tab; shell(`<p class="muted">Loading…</p>`); const f = VIEWS[tab]; Promise.resolve(f && f()).catch((e) => toast(errText(e), true)); }
+function go(tab) { clearInterval(S.poll); S.tab = tab; shell(`<p class="muted">Loading…</p>`); const f = VIEWS[tab]; Promise.resolve(f && f()).catch((e) => toast(errText(e), true)); }
 function signOut(expired) {
   if (S.token && !expired) rpc("slms_logout").catch(() => {});
-  sessionStorage.removeItem("slms_token"); S = { token: null, me: null, look: null, tab: null, sub: {} };
+  clearInterval(S.poll); sessionStorage.removeItem("slms_token"); S = { token: null, me: null, look: null, tab: null, sub: {} };
   viewLogin(); if (expired) toast(ERR.not_signed_in, true);
 }
 
 /* ---------- sign in ---------- */
 function viewLogin() {
   $("#app").innerHTML = `<div class="login"><img src="crest.png" alt="Corpus Christi College crest">
-    <h1>CCC - SLMS</h1><p class="muted">Lesson plans, syllabus, resources and attendance for Corpus Christi College staff and students.</p>
+    <h1>CCC - SLMS</h1><p class="muted">Lesson plans, syllabus, resources and attendance for Corpus Christi College staff, students and parents.</p>
     <form class="card" id="lf"><label>Username<input name="u" autocomplete="username" required autocapitalize="none" spellcheck="false"></label>
     <label>Password<input name="p" type="password" autocomplete="current-password" required></label>
     <button class="btn" style="width:100%">Sign in</button>
@@ -245,7 +275,7 @@ async function start() {
   if (isStaff()) S.roles = await rpc("slms_my_roles").catch(() => null);
   if (isStaff()) S.alerts = (await rpc("slms_attendance_alerts", ALERT_DEF.d ? { p_days: ALERT_DEF.d, p_absent: ALERT_DEF.a, p_late: ALERT_DEF.l } : {}).catch(() => [])).length || "";
   bumpIdle();
-  go(S.tab || (S.me.role === "student" ? "learn" : "home"));
+  go(S.tab || (S.me.role === "student" ? "learn" : isParent() ? "progress" : "home"));
 }
 
 /* ---------- account ---------- */
@@ -588,6 +618,308 @@ async function viewMyMarks() {
       <td>${f1(CapSheet.capAvg(r))}</td><td>${r.exam ?? "–"}</td><td><b style="color:${CapSheet.overall(r) >= 50 ? "var(--ok)" : "var(--bad)"}">${r.exam == null ? "–" : f1(CapSheet.overall(r))}</b></td></tr>`).join("") || `<tr><td colspan="9">No marks yet.</td></tr>`}</table></div></div>`);
 }
 
+/* ---------- parents ---------- */
+const CAPK = ["cap1", "cap2", "cap3", "cap4"];
+const hasV = (v) => v !== null && v !== undefined && v !== "";
+function capState(t, k) { return hasV(t[k]) ? "done" : t.given?.[k] ? "missing" : "notset"; }
+function capCell(t, k) {
+  const st = capState(t, k);
+  return st === "done" ? `<td class="c done">${esc(t[k])}</td>` : st === "missing" ? `<td class="c"><span class="miss">Missing</span></td>` : `<td class="c"><span class="ns">Not set yet</span></td>`;
+}
+function soFar(t) { const g = CAPK.filter((k) => t.given?.[k] || hasV(t[k])); return g.length ? g.reduce((a, k) => a + (+t[k] || 0), 0) / g.length : null; }
+const whenTxt = (s) => { if (!s) return "–"; const d = new Date(s), t = new Date(); return d.toDateString() === t.toDateString() ? "Today, " + d.toLocaleTimeString("en-TT", { hour: "numeric", minute: "2-digit" }) : fmtDate(s); };
+async function parentData() { S.pdata = await rpc("slms_parent_overview"); S.pdataAt = new Date(); return S.pdata; }
+function kidPicker(kids) {
+  if (!S.kid || !kids.some((k) => k.id === S.kid)) S.kid = kids[0]?.id;
+  return kids.length > 1 ? `<div class="kids noprint">${kids.map((k) => `<button data-kid="${k.id}" class="${k.id === S.kid ? "on" : ""}">${esc(k.full_name)}${k.class ? " · " + esc(k.class) : ""}</button>`).join("")}</div>` : "";
+}
+function wireKids(render) { document.querySelectorAll("[data-kid]").forEach((b) => b.addEventListener("click", () => { S.kid = b.dataset.kid; render(); })); }
+function livePoll(render) { clearInterval(S.poll); S.poll = setInterval(() => { if (document.hidden) return; parentData().then(render).catch(() => {}); }, 60000); }
+function attendStats(rows) { const n = (s) => rows.filter((r) => r.status === s).length, tot = rows.length;
+  return { present: n("present"), late: n("late"), absent: n("absent"), excused: n("excused"), pct: tot ? Math.round(((n("present") + n("late")) / tot) * 100) + "%" : "–" }; }
+function renderProgress() {
+  const kids = S.pdata || [];
+  if (!kids.length) return shell(`<h2>Progress &amp; marks</h2><div class="empty">Your account isn't linked to a student yet. Please contact the school office.</div>`);
+  const pick = kidPicker(kids), k = kids.find((x) => x.id === S.kid);
+  const terms = [...new Set(k.subjects.flatMap((s) => s.terms.map((t) => t.term)))].sort().reverse();
+  const term = terms.includes(S.pterm) ? S.pterm : terms[0];
+  const subs = k.subjects.map((s) => ({ ...s, t: s.terms.find((t) => t.term === term) || { given: {} } }))
+    .filter((s) => !/^home ?room$/i.test(s.subject) || s.terms.length);
+  let done = 0, miss = 0; const missList = [], avgs = [];
+  subs.forEach((s) => { CAPK.forEach((k2, i) => { const st = capState(s.t, k2); if (st === "done") done++; if (st === "missing") { miss++; missList.push(`${s.subject} CAP ${i + 1}`); } });
+    if (capState(s.t, "exam") === "missing") { miss++; missList.push(`${s.subject} exam`); }
+    const f = soFar(s.t); if (f !== null) avgs.push(f); });
+  const avg = avgs.length ? avgs.reduce((a, b) => a + b, 0) / avgs.length : null, att = attendStats(k.attendance);
+  const last = subs.map((s) => s.t.updated_at).filter(Boolean).sort().pop();
+  const ov = (t) => hasV(t.exam) ? `<b style="color:${CapSheet.overall(t) >= 50 ? "var(--ok)" : "var(--bad)"}">${f1(CapSheet.overall(t))}</b>` : `<span class="ns">After exam</span>`;
+  const sf = (t) => { const v = soFar(t); return v === null ? `<span class="ns">–</span>` : f1(v); };
+  shell(`<h2>Progress &amp; marks</h2>${pick}
+    <div class="card"><div class="kid"><div class="av">${esc((k.full_name || "?")[0])}</div><div><b>${esc(k.full_name)}</b>
+      <div class="muted">${esc(k.class ? "Form " + k.class : "No class yet")}${k.form_teachers ? " · Form teacher: " + esc(k.form_teachers) : ""}${term ? " · " + esc(term) : ""}</div></div>
+      <span class="live">Live · checked ${S.pdataAt.toLocaleTimeString("en-TT", { hour: "numeric", minute: "2-digit" })}</span></div>
+      ${terms.length > 1 ? `<label style="max-width:240px;margin:12px 0 0">Term<select id="pterm">${terms.map((t) => opt(t, t, t === term)).join("")}</select></label>` : ""}</div>
+    <div class="grid" style="margin-bottom:16px">
+      <div class="card stat"><b>${done}</b>CAP assignments completed</div>
+      <div class="card stat brown"><b style="color:${miss ? "var(--bad)" : "var(--navy)"}">${miss}</b>Missing work</div>
+      <div class="card stat gold"><b>${avg === null ? "–" : f1(avg)}</b>CAP average so far</div>
+      <div class="card stat"><b>${att.pct}</b>Attendance (last 120 days)</div></div>
+    ${miss ? `<div class="card" style="border-left:5px solid var(--bad)"><h3>Needs attention</h3><p style="margin:0">Missing: ${missList.map((m) => `<b>${esc(m)}</b>`).join(" · ")}. Please speak with your daughter and her teacher.</p></div>` : ""}
+    <div class="card"><h3>Marks by subject</h3>
+      <div class="key"><span><b class="done">78</b> Completed (out of 100)</span><span><span class="miss">Missing</span> Marked for the class, but no mark for your daughter</span><span><span class="ns">Not set yet</span> Not given yet</span></div>
+      <div class="tw ptable"><table><tr><th>Subject · Teacher</th><th>CAP 1</th><th>CAP 2</th><th>CAP 3</th><th>CAP 4</th><th>Exam</th><th>CAP average so far</th><th>Overall</th><th>Last updated</th></tr>
+      ${subs.map((s) => `<tr><td><b>${esc(s.subject)}</b><div class="muted">${esc(s.teachers || "")}</div></td>${CAPK.map((x) => capCell(s.t, x)).join("")}${capCell(s.t, "exam")}
+        <td class="c">${sf(s.t)}</td><td class="c">${ov(s.t)}</td><td class="muted">${whenTxt(s.t.updated_at)}</td></tr>`).join("") || `<tr><td colspan="9">No subjects yet.</td></tr>`}</table></div>
+      <div class="pcards">${subs.map((s) => `<div class="pcard"><b>${esc(s.subject)}</b><div class="muted">${esc(s.teachers || "")}</div>
+        <div class="g">${[...CAPK, "exam"].map((x, i) => { const st = capState(s.t, x); return `<div>${i < 4 ? "CAP " + (i + 1) : "Exam"}<b>${st === "done" ? `<span class="done">${esc(s.t[x])}</span>` : st === "missing" ? `<span class="miss">Missing</span>` : `<span class="ns">Not set yet</span>`}</b></div>`; }).join("")}
+        <div>Overall<b>${ov(s.t)}</b></div></div><div class="muted" style="margin-top:6px">CAP average so far: ${sf(s.t)} · Updated ${whenTxt(s.t.updated_at)}</div></div>`).join("")}</div>
+      <p class="muted">CAP average so far counts only the CAPs already given (a missing CAP counts as 0). Overall = 20% CAP average + 80% exam, as on the school CAP Sheet; a pass is 50 or more. Marks appear as soon as the teacher saves them${last ? " (last change " + whenTxt(last) + ")" : ""}, and this page checks again every minute.</p></div>`);
+  wireKids(renderProgress);
+  $("#pterm")?.addEventListener("change", (e) => { S.pterm = e.target.value; renderProgress(); });
+}
+async function viewProgress() { await parentData(); renderProgress(); livePoll(() => S.tab === "progress" && renderProgress()); }
+function renderPRoll() {
+  const kids = S.pdata || [];
+  if (!kids.length) return shell(`<h2>Attendance</h2><div class="empty">Your account isn't linked to a student yet. Please contact the school office.</div>`);
+  const pick = kidPicker(kids), k = kids.find((x) => x.id === S.kid), a = attendStats(k.attendance);
+  shell(`<h2>Attendance · ${esc(k.full_name)}</h2>${pick}<div class="grid" style="margin-bottom:16px">
+    <div class="card stat"><b>${a.present}</b>Present</div><div class="card stat gold"><b>${a.late}</b>Late</div>
+    <div class="card stat brown"><b>${a.absent}</b>Absent</div><div class="card stat"><b>${a.excused}</b>Excused</div></div>
+    <div class="card"><p class="muted">Last 120 days, as recorded by her teachers. If something looks wrong, please contact her form teacher.</p><div class="tw"><table><tr><th>Date</th><th>Subject / period</th><th>Status</th><th>Note</th></tr>
+    ${k.attendance.map((r) => `<tr><td>${fmtDate(r.day)}</td><td>${esc(r.subject || "Morning register")}</td><td>${r.status === "absent" ? `<span class="miss">Absent</span>` : esc(r.status[0].toUpperCase() + r.status.slice(1))}</td><td>${esc(r.note)}</td></tr>`).join("") || `<tr><td colspan="4">No attendance recorded yet.</td></tr>`}</table></div></div>`);
+  wireKids(renderPRoll);
+}
+async function viewPRoll() { await parentData(); renderPRoll(); livePoll(() => S.tab === "proll" && renderPRoll()); }
+async function parentsBody(users) {
+  const list = await rpc("slms_admin_parents"); S.plist = list;
+  const fc = S.sub.parc || "", stu = (id) => byId(users, id);
+  const shown = fc ? list.filter((p) => p.children.some((c) => c.class_id === fc)) : list;
+  const missing = users.filter((u) => u.role === "student" && u.active && !list.some((p) => p.children.some((c) => c.id === u.id))).length;
+  return `<form class="card" id="mp"><h3>Create parent accounts</h3>
+    <p class="muted" style="margin-top:0">Makes one parent login for every student who doesn't have one yet (${missing} student${missing === 1 ? "" : "s"} now). The username is <b>p.</b> + the student's username, e.g. <b>p.anna.joseph</b>. You'll get printable slips with temporary passwords; parents choose their own password the first time they sign in. A parent only ever sees her own daughter(s).</p>
+    <div class="row"><label>For<select name="c">${opt("", "Whole school")}${S.look.classes.map((c) => opt(c.id, c.name)).join("")}</select></label></div>
+    <button class="btn">Create parent accounts</button></form>
+    <div class="card"><div class="row" style="justify-content:space-between"><h3>Parents (${shown.length})</h3>
+    <label style="max-width:240px">Filter by daughter's class<select id="parc">${opt("", "All classes")}${S.look.classes.map((c) => opt(c.id, c.name, c.id === fc)).join("")}</select></label></div>
+    <p class="muted">Sisters: use <b>Add a daughter</b> to give one parent login access to both girls.</p>
+    <div class="tw"><table><tr><th>Parent login</th><th>Daughter(s)</th><th>Status</th><th></th></tr>
+    ${shown.map((p) => `<tr><td><b>${esc(p.username)}</b><div class="muted">${esc(p.full_name)}</div></td>
+      <td>${p.children.map((c) => `${esc(c.full_name)} <span class="muted">${esc(cls(c.class_id)?.name || "")}</span> <button class="btn sm ghost" data-pul="${p.id}|${esc(stu(c.id)?.username || "")}" title="Remove this daughter from this login">✕</button>`).join("<br>") || `<span class="muted">None</span>`}</td>
+      <td>${p.active ? (p.must_change ? `<span class="pill submitted">Not signed in yet</span>` : `<span class="pill reviewed">Active</span>`) : `<span class="pill needs_changes">Disabled</span>`}</td>
+      <td style="white-space:nowrap"><button class="btn sm ghost" data-pad="${p.id}">Add a daughter</button> <button class="btn sm ghost" data-rp="${p.id}">Reset password</button> <button class="btn sm ${p.active ? "red" : "ghost"}" data-pact="${p.id}">${p.active ? "Disable" : "Enable"}</button></td></tr>`).join("") || `<tr><td colspan="4">No parent accounts yet. Use Create parent accounts above.</td></tr>`}</table></div></div>`;
+}
+function wireParents(reload) {
+  $("#mp")?.addEventListener("submit", (e) => { e.preventDefault(); const f = e.target; busy(f.querySelector("button"), async () => {
+    const r = await rpc("slms_admin_make_parents", { p_class: f.c.value || null });
+    if (!r.length) return toast("Every student already has a parent account.");
+    await reload(); showSecrets(`${r.length} parent account${r.length === 1 ? "" : "s"}`, r); }); });
+  $("#parc")?.addEventListener("change", (e) => { S.sub.parc = e.target.value; reload(); });
+  const pl = (id) => byId(S.plist, id);
+  document.querySelectorAll("[data-pad]").forEach((b) => b.addEventListener("click", () => { const p = pl(b.dataset.pad);
+    const u = prompt(`Add a daughter to ${p.username}.\nType the student's SLMS username (shown in Admin → Students), e.g. anna.joseph`); if (!u) return;
+    busy(b, async () => { await rpc("slms_admin_link_parent", { p_parent: p.id, p_student_username: u, p_remove: false }); toast("Daughter added to this parent login."); reload(); }); }));
+  document.querySelectorAll("[data-pul]").forEach((b) => b.addEventListener("click", () => { const [pid, un] = b.dataset.pul.split("|");
+    if (!confirm("Remove this daughter from this parent login? The parent will no longer see her marks.")) return;
+    busy(b, async () => { await rpc("slms_admin_link_parent", { p_parent: pid, p_student_username: un, p_remove: true }); toast("Removed."); reload(); }); }));
+  document.querySelectorAll("[data-pact]").forEach((b) => b.addEventListener("click", () => { const p = pl(b.dataset.pact);
+    busy(b, async () => { await rpc("slms_admin_save_user", { p_id: p.id, p_username: p.username, p_full_name: p.full_name, p_role: "parent", p_department: "", p_class_id: null, p_active: !p.active }); toast(p.active ? "Parent login disabled." : "Parent login enabled."); reload(); }); }));
+}
+
+/* ---------- VIRTUS — Correction with Love ---------- */
+const hchip = (h) => h ? `<span class="hchip" style="background:${VIRTUS.HOUSE_COLOUR[h] || "#6b5a4f"}">${esc(h)}</span>` : `<span class="muted">—</span>`;
+const vtLevel = (k, l) => (VIRTUS.LEVELS[k].find((x) => x[0] === l) || [l, "Level " + l])[1];
+function vtBanner(sub) {
+  return `<div class="vt-banner"><img src="crest.png" alt=""><div><b>VIRTUS</b><br><span>Correction with Love · ${esc(sub)}</span></div></div>`;
+}
+// VIRTUS access: the administrator and Deans of Discipline work with every class; other staff only with classes assigned to them
+function vtClasses() {
+  if (isAdmin() || isDean()) return S.look.classes;
+  const ids = new Set(myTeaching().map((t) => t.class_id));
+  S.look.classes.forEach((c) => { if (isFT(c)) ids.add(c.id); });
+  return S.look.classes.filter((c) => ids.has(c.id));
+}
+function vtEvent(e, opts = {}) {
+  const k = e.kind, r = e.status === "restored";
+  return `<div class="vt-ev ${k} ${r ? "restored" : ""}"><div class="h"><div><span class="pts ${r ? "r" : k === "merit" ? "m" : "d"}">${k === "merit" ? "+" : "−"}${e.points}</span>
+      <b>${esc(e.behaviour)}</b>${opts.who ? ` · <span>${esc(opts.who)}</span>` : ""}
+      <div class="muted">${k === "merit" ? "Merit" : "Demerit"} · ${esc(vtLevel(k, e.level))} · ${esc(e.category)} · ${fmtDate(e.day)}${e.teacher ? " · " + esc(e.teacher) : ""}${e.term && opts.term ? " · " + esc(e.term) : ""}</div></div>
+      <div>${r ? `<span class="pill reviewed">Restored</span>` : e.dean_referral ? `<span class="pill needs_changes">Dean referral</span>` : ""}
+      ${opts.restore && k === "demerit" && !r ? `<button class="btn sm ghost noprint" data-vres="${e.id}">Restore</button>` : ""}
+      ${opts.del && e.can_delete ? `<button class="btn sm red noprint" data-vdel="${e.id}">Undo</button>` : ""}</div></div>
+    ${e.note ? `<div class="note">${esc(e.note)}</div>` : ""}
+    ${k === "demerit" && e.restorative ? `<div class="muted" style="margin-top:6px">♥ Correction with Love: <b>${esc(e.restorative)}</b></div>` : ""}
+    ${r ? `<div class="muted" style="margin-top:4px">Restored${e.restored_by ? " by " + esc(e.restored_by) : ""}: ${esc(e.restore_note || "")}</div>` : ""}</div>`;
+}
+function vtWireEvents(reload) {
+  document.querySelectorAll("[data-vres]").forEach((b) => b.addEventListener("click", () => {
+    const n = prompt("Restore this demerit after the student has made amends.\nWhat did she do? (e.g. wrote a reflection and apologised; completed a clean-up task)"); if (!n) return;
+    busy(b, async () => { await rpc("slms_virtus_restore", { p_id: b.dataset.vres, p_note: n }); toast("Demerit restored. It no longer counts toward her total."); reload(); }); }));
+  document.querySelectorAll("[data-vdel]").forEach((b) => b.addEventListener("click", () => { if (!confirm("Undo this entry? It will be removed completely.")) return;
+    busy(b, async () => { await rpc("slms_virtus_delete", { p_id: b.dataset.vdel }); toast("Removed."); reload(); }); }));
+}
+async function viewVirtus() {
+  if (!S.look) S.look = await rpc("slms_lookups");
+  const v = S.sub.vt || "record";
+  const bar = `<div class="sub noprint">${[["record", "Record"], ["sheet", "Class sheet"], ["follow", "Follow-up"], ["houses", "House Cup"], ["guide", "Guide"]].map(([k, l]) => `<button data-subview="vt:${k}" class="${v === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  return ({ record: vtRecord, sheet: vtSheet, follow: vtFollow, houses: vtHouses, guide: vtGuide }[v] || vtRecord)(bar);
+}
+async function vtRecord(bar) {
+  const mine = vtClasses();
+  if (!mine.length) return shell(`${vtBanner("Record a merit or demerit")}${bar}<div class="empty">No classes are assigned to you yet, so you can't record merits or demerits. The administrator assigns classes in Admin → Teaching assignments (or makes you a form teacher). Deans of Discipline can record for every class.</div>`);
+  const st = S.sub.vr || (S.sub.vr = { k: "merit", c: mine[0].id, l: 1, cat: VIRTUS.CATS[0] });
+  if (!mine.some((c) => c.id === st.c)) st.c = mine[0].id;
+  const studs = st.c ? await rpc("slms_class_students", { p_class: st.c }) : [];
+  const recent = await rpc("slms_virtus_recent");
+  const cat = (st.k === "merit" ? VIRTUS.MERITS : VIRTUS.DEMERITS).filter((x) => x[0] === st.cat && x[1] === st.l);
+  const lv = VIRTUS.LEVELS[st.k].find((x) => x[0] === st.l) || VIRTUS.LEVELS[st.k][0];
+  shell(`${vtBanner("Record a merit or demerit")}${bar}
+    <form class="card" id="vf"><div class="row" style="align-items:center;margin-bottom:12px"><div class="vt-k"><button type="button" data-vk="merit" class="merit ${st.k === "merit" ? "on" : ""}">＋ Merit</button><button type="button" data-vk="demerit" class="demerit ${st.k === "demerit" ? "on" : ""}">− Demerit</button></div>
+      <span class="muted">${st.k === "merit" ? "Catch them being good: merits also earn points for her House." : "Correct with love: every demerit comes with a restorative step, and can be restored once she makes amends."}</span></div>
+    <div class="row"><label>Class${isAdmin() || isDean() ? " (all classes)" : " (your assigned classes)"}<select id="vc">${mine.map((c) => opt(c.id, c.name, c.id === st.c)).join("")}</select></label>
+      <label>Find a student<input id="vq" placeholder="Type a name…"></label></div>
+    <div class="row" style="justify-content:space-between"><span class="muted">Tick one or more students${st.k === "merit" ? " (e.g. a whole group that helped)" : ""}.</span><span class="muted"><a href="#" id="vall">Select all</a> · <a href="#" id="vnone">Clear</a> · <b id="vn">0</b> selected</span></div>
+    <div class="vt-stu">${studs.map((u) => `<label data-n="${esc(u.full_name.toLowerCase())}"><input type="checkbox" name="s" value="${u.id}"> ${esc(u.full_name)}</label>`).join("") || `<span class="muted">No students in this class.</span>`}</div>
+    <div class="row"><label>Level<select id="vl">${VIRTUS.LEVELS[st.k].map(([n, l, a, b]) => opt(n, `${l} (${a}–${b} pts)`, n === st.l)).join("")}</select></label>
+      <label>Category<select id="vcat">${VIRTUS.CATS.map((c) => opt(c, c, c === st.cat)).join("")}</select></label></div>
+    <div class="row"><label style="flex:3 1 320px">${st.k === "merit" ? "What she did well" : "Behaviour (from the Student Handbook)"}<select name="b">${cat.map(([, , t, p]) => opt(t + "|" + p, `${t} · ${p} pts`)).join("")}${opt("other|" + lv[2], "Other – describe in the comment")}</select></label>
+      <label style="flex:1 1 120px">Points (${lv[2]}–${lv[3]})<input type="number" name="p" min="${lv[2]}" max="${lv[3]}" value="${cat[0]?.[3] || lv[2]}" required></label>
+      <label style="flex:1 1 150px">Date<input type="date" name="d" value="${today()}" max="${today()}" min="${daysAgo(30)}" required></label></div>
+    ${st.k === "demerit" ? `<label>♥ Correction with Love – restorative step taken<select name="r" required>${opt("", "Choose…")}${VIRTUS.RESTORE.map((r) => opt(r, r)).join("")}</select></label>` : ""}
+    <label>Comment (the student and her parent can see this)<textarea name="n" maxlength="1000" style="min-height:60px" placeholder="${st.k === "merit" ? "e.g. Helped a new student find her classes all week." : "e.g. Reminded twice during the lesson; we spoke after class and she apologised."}"></textarea></label>
+    ${st.l === 3 ? `<div class="note" style="background:#fde8e6"><b>Level 3 is serious.</b> Saving also sends an urgent report to the Dean's Desk for each student, as the National School Code of Conduct requires.</div>` : ""}
+    <div class="row" style="margin-top:12px"><button class="btn ${st.k === "demerit" ? "brown" : ""}">${st.k === "merit" ? "Award merit" : "Record demerit"}</button><span class="muted">Term: <b>${esc(currentTerm())}</b></span></div></form>
+    <div class="card"><h3>Recorded by you</h3><p class="muted" style="margin-top:0">You can undo an entry for 24 hours.</p>${recent.length ? recent.map((e) => vtEvent(e, { who: `${e.student} (${e.class || ""})`, del: true })).join("") : `<div class="empty">Nothing recorded yet.</div>`}</div>`);
+  const f = $("#vf"), cnt = () => { $("#vn").textContent = f.querySelectorAll("[name=s]:checked").length; };
+  f.querySelectorAll("[name=s]").forEach((x) => x.addEventListener("change", cnt));
+  $("#vall").addEventListener("click", (e) => { e.preventDefault(); f.querySelectorAll(".vt-stu label").forEach((l) => { if (l.style.display !== "none") l.querySelector("input").checked = true; }); cnt(); });
+  $("#vnone").addEventListener("click", (e) => { e.preventDefault(); f.querySelectorAll("[name=s]").forEach((x) => (x.checked = false)); cnt(); });
+  $("#vq").addEventListener("input", (e) => { const q = e.target.value.toLowerCase().trim(); f.querySelectorAll(".vt-stu label").forEach((l) => (l.style.display = !q || l.dataset.n.includes(q) ? "" : "none")); });
+  document.querySelectorAll("[data-vk]").forEach((b) => b.addEventListener("click", () => { st.k = b.dataset.vk; st.l = 1; vtRecord(bar); }));
+  $("#vc").addEventListener("change", (e) => { st.c = e.target.value; vtRecord(bar); });
+  $("#vl").addEventListener("change", (e) => { st.l = Number(e.target.value); vtRecord(bar); });
+  $("#vcat").addEventListener("change", (e) => { st.cat = e.target.value; vtRecord(bar); });
+  f.b.addEventListener("change", () => { f.p.value = f.b.value.split("|")[1]; });
+  f.addEventListener("submit", (e) => {
+    e.preventDefault(); const ids = [...f.querySelectorAll("[name=s]:checked")].map((x) => x.value);
+    if (!ids.length) return toast("Tick at least one student.", true);
+    const [beh] = f.b.value.split("|"); const other = beh === "other";
+    if (other && !f.n.value.trim()) return toast("Describe the behaviour in the comment.", true);
+    if (st.l === 3 && !confirm(`Record a Level 3 demerit for ${ids.length} student${ids.length > 1 ? "s" : ""}? An urgent report goes to the Dean's Desk.`)) return;
+    busy(f.querySelector("button.btn"), async () => {
+      const n = await rpc("slms_virtus_record", { p_students: ids, p_kind: st.k, p_level: st.l, p_category: st.cat,
+        p_behaviour: other ? f.n.value.trim().slice(0, 200) : beh, p_points: Number(f.p.value), p_note: other ? "" : f.n.value,
+        p_restorative: f.r ? f.r.value : null, p_term: currentTerm(), p_day: f.d.value });
+      toast(`${st.k === "merit" ? "Merit" : "Demerit"} recorded for ${n} student${n > 1 ? "s" : ""}.`); vtRecord(bar);
+    });
+  });
+  vtWireEvents(() => vtRecord(bar));
+}
+async function vtSheet(bar) {
+  const classes = vtClasses();
+  if (!classes.length) return shell(`${vtBanner("Class sheet")}${bar}<div class="empty">No classes are assigned to you. Form teachers, subject teachers and Deans see their own classes here. You can still record merits and demerits for any student.</div>`);
+  const st = S.sub.vs || (S.sub.vs = { c: classes[0].id, term: currentTerm() });
+  if (!classes.some((c) => c.id === st.c)) st.c = classes[0].id;
+  const rows = await rpc("slms_virtus_class", { p_class: st.c, p_term: st.term });
+  const sum = (r, g) => VIRTUS.CATS.reduce((a, k) => a + (r.cells[g + "|" + k] || 0), 0);
+  shell(`${vtBanner("Class sheet")}${bar}
+    <div class="card noprint"><div class="row"><label>Class<select id="vsc">${classes.map((c) => opt(c.id, c.name, c.id === st.c)).join("")}</select></label>
+      <label>Term<select id="vst">${termOptions().map((t) => opt(t, t, t === st.term)).join("")}</select></label>
+      <button class="btn gold" id="vx">Export class to Excel</button>${classes.length > 1 ? `<button class="btn ghost" id="vxa">Export all ${classes.length} classes</button>` : ""}<button class="btn ghost" onclick="print()">Print</button></div></div>
+    <div class="card"><h3>${esc(cls(st.c)?.name)} · ${esc(st.term)}</h3><p class="muted" style="margin-top:0">Points this term. Restored demerits don't count. Click a name to see her record${isAdmin() || isDean() || isFT(cls(st.c)) ? " and restore demerits" : ""}.</p>
+    <div class="tw"><table><tr><th>Student</th><th>House</th><th>Demerits L1</th><th>Demerits L2</th><th>L3 (Dean)</th><th>Merits L1</th><th>Merits L2/3</th><th>Restored</th><th>Net</th><th>Step / Award</th></tr>
+    ${rows.map((r) => { const d1 = sum(r, "demerit1"), d2 = sum(r, "demerit2"), d3 = sum(r, "demerit3"), m1 = sum(r, "merit1"), m2 = sum(r, "merit2"), net = m1 + m2 - d1 - d2 - d3, s = VIRTUS.step(r.demerits), a = VIRTUS.award(r.merits);
+      return `<tr><td><a href="#" data-vstu="${r.id}"><b>${esc(r.full_name)}</b></a></td><td>${hchip(r.house)}</td><td class="c">${d1 || ""}</td><td class="c">${d2 || ""}</td><td class="c">${d3 ? `<span class="step">${d3}</span>` : ""}</td>
+        <td class="c">${m1 || ""}</td><td class="c">${m2 || ""}</td><td class="c muted">${r.restored || ""}</td><td class="c"><b style="color:${net < 0 ? "var(--bad)" : net > 0 ? "var(--ok)" : "var(--muted)"}">${net > 0 ? "+" : ""}${net}</b></td>
+        <td>${s ? `<span class="step">${s[1]}</span> ` : ""}${a ? `<span class="award">${a[1]}</span>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="10">No students in this class.</td></tr>`}</table></div></div>
+    <div id="vdet"></div>`);
+  $("#vsc").addEventListener("change", (e) => { st.c = e.target.value; vtSheet(bar); });
+  $("#vst").addEventListener("change", (e) => { st.term = e.target.value; vtSheet(bar); });
+  const exp = async (list, name) => {
+    const all = []; for (const c of list) all.push([c.name, c.id === st.c ? rows : await rpc("slms_virtus_class", { p_class: c.id, p_term: st.term })]);
+    const houses = await rpc("slms_virtus_houses", { p_term: st.term }).catch(() => []);
+    saveBlob(VIRTUS.workbook(st.term, all, houses), `VIRTUS-Merit-Demerit-${name}-${st.term}.xlsx`.replace(/[^\w.\-]+/g, "-")); toast("Excel file downloaded.");
+  };
+  $("#vx").addEventListener("click", (e) => busy(e.target, () => exp([cls(st.c)], cls(st.c).name)));
+  $("#vxa")?.addEventListener("click", (e) => busy(e.target, () => exp(classes, isAdmin() ? "Whole-school" : "My-classes")));
+  document.querySelectorAll("[data-vstu]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); vtDetail(a.dataset.vstu, byId(rows, a.dataset.vstu)?.full_name, st.term, () => vtSheet(bar)); }));
+}
+async function vtDetail(id, name, term, reload) {
+  const d = await rpc("slms_virtus_student", { p_student: id, p_term: term });
+  const box = $("#vdet"); if (!box) return;
+  box.innerHTML = `<div class="card" style="border-top:5px solid var(--blue)"><div class="row" style="justify-content:space-between"><h3>${esc(name || "Student")} · ${esc(term)}</h3><button class="btn sm ghost" id="vdx">Close</button></div>
+    ${d.events.length ? d.events.map((e) => vtEvent(e, { restore: d.can_restore })).join("") : `<div class="empty">No merits or demerits this term.</div>`}</div>`;
+  box.scrollIntoView({ behavior: "smooth" });
+  $("#vdx").addEventListener("click", () => (box.innerHTML = ""));
+  vtWireEvents(async () => { await reload(); vtDetail(id, name, term, reload); });
+}
+async function vtFollow(bar) {
+  const term = S.sub.vft || currentTerm();
+  const rows = await rpc("slms_virtus_followup", { p_term: term });
+  shell(`${vtBanner("Follow-up: students on the correction ladder")}${bar}
+    <div class="card noprint"><div class="row"><label style="max-width:260px">Term<select id="vft">${termOptions().map((t) => opt(t, t, t === term)).join("")}</select></label></div>
+      <p class="muted" style="margin:0">Students in ${isAdmin() || isDean() ? "the whole school" : "your assigned classes"} with 10 or more demerit points this term, or any Level 3 referral. Restoring demerits after the student makes amends moves her back down the ladder.</p></div>
+    ${rows.length ? `<div class="card"><div class="tw"><table><tr><th>Student</th><th>Class</th><th>House</th><th>Demerits</th><th>Merits</th><th>L3</th><th>Step</th><th>What happens next</th></tr>
+      ${rows.map((r) => { const s = VIRTUS.step(r.demerits || 0); return `<tr><td><a href="#" data-vstu="${r.id}"><b>${esc(r.full_name)}</b></a></td><td>${esc(r.class || "")}</td><td>${hchip(r.house)}</td>
+        <td class="c"><b style="color:var(--bad)">${r.demerits || 0}</b></td><td class="c" style="color:var(--ok)">${r.merits}</td><td class="c">${r.level3 ? `<span class="step">${r.level3}</span>` : ""}</td>
+        <td>${s ? `<span class="step">${s[1]}</span>` : r.level3 ? `<span class="step">Dean</span>` : ""}</td><td class="muted">${esc(s ? s[2] : "Level 3 referral: see the Dean's Desk.")}</td></tr>`; }).join("")}</table></div></div>`
+      : `<div class="empty">No students need follow-up this term. 🙏</div>`}<div id="vdet"></div>`);
+  $("#vft").addEventListener("change", (e) => { S.sub.vft = e.target.value; vtFollow(bar); });
+  document.querySelectorAll("[data-vstu]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); vtDetail(a.dataset.vstu, byId(rows, a.dataset.vstu)?.full_name, term, () => vtFollow(bar)); }));
+}
+function houseBars(h) {
+  const max = Math.max(1, ...h.map((x) => Math.abs(x.points)));
+  return h.map((x, i) => `<div class="hbar"><div class="n">${i === 0 && x.points > 0 ? "🏆 " : ""}${esc(x.house)}<div class="muted" style="font-weight:400">${x.merits} merits · ${x.demerits} demerits · ${x.students} girls</div></div>
+    <div class="b"><div style="width:${Math.max(6, Math.round((Math.max(0, x.points) / max) * 100))}%;background:${VIRTUS.HOUSE_COLOUR[x.house]}">${x.points}</div></div></div>`).join("");
+}
+async function vtHouses(bar) {
+  const term = S.sub.vht || currentTerm();
+  const h = await rpc("slms_virtus_houses", { p_term: term });
+  shell(`${vtBanner("House Cup")}${bar}<div class="card"><div class="row"><label style="max-width:260px">Term<select id="vht">${termOptions().map((t) => opt(t, t, t === term)).join("")}</select></label></div>
+    <p class="muted">House points = merits − demerits (restored demerits don't count). Every merit you award helps a House.</p>${houseBars(h)}</div>`);
+  $("#vht").addEventListener("change", (e) => { S.sub.vht = e.target.value; vtHouses(bar); });
+}
+function vtGuide(bar) {
+  const list = (arr, k) => VIRTUS.CATS.map((c) => { const it = arr.filter((x) => x[0] === c); return it.length ? `<tr><td><b>${esc(c)}</b></td><td>${[1, 2, 3].map((l) => it.filter((x) => x[1] === l).map((x) => `${esc(x[2])} <span class="muted">(${x[3]})</span>`).join("<br>")).map((t) => t || `<span class="muted">—</span>`).slice(0, k === "merit" ? 2 : 3).map((t) => t).join("</td><td>")}</td></tr>` : ""; }).join("");
+  shell(`${vtBanner("Guide")}${bar}
+    <div class="card"><h3>Correction with Love</h3><p>VIRTUS is the College's merit and demerit system, built on the school's Merit-Demerit sheet and the Student Handbook. It follows our Carmelite ethos: we correct behaviour <b>with love</b>, so every demerit comes with a restorative step, and a demerit can be <b>restored</b> (taken off her total) once the student has made amends. Merits are given generously and earn points for her House.</p>
+    <ul><li><b>Level 1 – Order mark (1–5 pts):</b> minor breaches of the uniform, grooming, punctuality, classroom, assembly and environment rules.</li>
+    <li><b>Level 2 – Conduct mark (5–10 pts):</b> serious or repeated breaches.</li>
+    <li><b>Level 3 – Serious (10–20 pts):</b> offences the National School Code of Conduct treats as severe (fighting, threats, bullying, drugs, vandalism, cheating in an exam, cyberbullying, sexual harassment). Saving one sends an urgent report to the Dean automatically. Only the Dean or the administrator can restore it.</li>
+    <li><b>Merits</b> mirror the sheet: Level 1 Order (1–5 pts) and Level 2/3 Conduct (5–10 pts).</li>
+    <li><b>Who can record:</b> teachers record for the classes assigned to them (subject teacher or form teacher). Deans of Discipline and the administrator can record for every class. Form teachers and Deans can restore demerits.</li>
+    <li>Students and parents see every merit and demerit, the comment and the restorative step in their portal. Teachers' identities are shown so families know whom to speak with.</li></ul></div>
+    <div class="grid"><div class="card"><h3>The correction ladder</h3><p class="muted" style="margin-top:0">Demerit points this term, after restorations.</p><div class="tw"><table><tr><th>Points</th><th>Step</th><th>Action</th></tr>${VIRTUS.LADDER.map(([p, s, a]) => `<tr><td><b>${p}+</b></td><td><span class="step">${s}</span></td><td>${esc(a)}</td></tr>`).join("")}</table></div></div>
+    <div class="card"><h3>Merit awards</h3><p class="muted" style="margin-top:0">Merit points this term.</p><div class="tw"><table><tr><th>Points</th><th>Award</th><th>Recognition</th></tr>${VIRTUS.AWARDS.map(([p, s, a]) => `<tr><td><b>${p}+</b></td><td><span class="award">${s}</span></td><td>${esc(a)}</td></tr>`).join("")}</table></div>
+    <h3 style="margin-top:16px">Restorative steps</h3><ul class="muted">${VIRTUS.RESTORE.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></div></div>
+    <div class="card"><h3>Demerits (points in brackets are the default)</h3><div class="tw"><table><tr><th>Category</th><th>Level 1 · Order mark</th><th>Level 2 · Conduct mark</th><th>Level 3 · Dean</th></tr>${list(VIRTUS.DEMERITS, "demerit")}</table></div></div>
+    <div class="card"><h3>Merits</h3><div class="tw"><table><tr><th>Category</th><th>Level 1 · Order mark</th><th>Level 2/3 · Conduct mark</th></tr>${list(VIRTUS.MERITS, "merit")}</table></div></div>`);
+}
+async function viewMyVirtus() {
+  const [kids, houses] = await Promise.all([rpc("slms_virtus_mine"), rpc("slms_virtus_houses", { p_term: currentTerm() }).catch(() => [])]);
+  const par = isParent();
+  if (!kids.length) return shell(`<h2>${par ? "Conduct" : "My conduct"}</h2><div class="empty">${par ? "Your account isn't linked to a student yet. Please contact the school office." : "Nothing here yet."}</div>`);
+  const pick = par ? kidPicker(kids) : ""; const k = par ? kids.find((x) => x.id === S.kid) : kids[0];
+  const terms = [...new Set(k.events.map((e) => e.term))].sort().reverse(); if (!terms.includes(currentTerm())) terms.unshift(currentTerm());
+  const term = terms.includes(S.vmt) ? S.vmt : terms[0];
+  const ev = k.events.filter((e) => e.term === term);
+  const m = ev.filter((e) => e.kind === "merit").reduce((a, e) => a + e.points, 0);
+  const d = ev.filter((e) => e.kind === "demerit" && e.status === "active").reduce((a, e) => a + e.points, 0);
+  const r = ev.filter((e) => e.status === "restored").reduce((a, e) => a + e.points, 0);
+  const s = VIRTUS.step(d), a = VIRTUS.award(m), her = par ? "her" : "your", she = par ? "she" : "you";
+  shell(`<h2>${par ? "Conduct · " + esc(k.full_name) : "My conduct"}</h2>${pick}${vtBanner(par ? "Merits and demerits" : "Your merits and demerits")}
+    ${terms.length > 1 ? `<label style="max-width:260px">Term<select id="vmt">${terms.map((t) => opt(t, t, t === term)).join("")}</select></label>` : ""}
+    <div class="grid" style="margin-bottom:16px"><div class="card stat"><b style="color:var(--ok)">${m}</b>Merit points</div>
+      <div class="card stat brown"><b style="color:${d ? "var(--bad)" : "var(--navy)"}">${d}</b>Demerit points</div>
+      <div class="card stat gold"><b>${m - d > 0 ? "+" : ""}${m - d}</b>Net this term</div>
+      <div class="card stat"><b style="font-size:18px">${hchip(k.house)}</b>${par ? "Her" : "Your"} House</div></div>
+    ${a ? `<div class="card" style="border-left:5px solid var(--gold)"><b>🎉 ${esc(a[1])} award</b> – ${esc(a[2])}. Well done!</div>` : ""}
+    ${s ? `<div class="card" style="border-left:5px solid var(--bad)"><b>${esc(s[1])}:</b> ${esc(s[2])}<div class="muted" style="margin-top:6px">Demerits can be restored once ${she} make${par ? "s" : ""} amends (a reflection, an apology or a restorative task). ${par ? "Please talk with your daughter and her form teacher." : "Speak with your form teacher about how to put things right."}</div></div>` : ""}
+    <div class="card"><h3>${esc(term)}</h3>${r ? `<p class="muted" style="margin-top:0">${r} demerit point${r === 1 ? " was" : "s were"} restored after ${she} made amends.</p>` : ""}
+      ${ev.length ? ev.map((e) => vtEvent(e)).join("") : `<div class="empty">No merits or demerits yet this term.</div>`}</div>
+    <div class="card"><h3>House Cup · ${esc(currentTerm())}</h3>${houseBars(houses)}</div>`);
+  if (par) wireKids(viewMyVirtus);
+  $("#vmt")?.addEventListener("change", (e) => { S.vmt = e.target.value; viewMyVirtus(); });
+}
+
 /* ---------- feedback ---------- */
 function fbItem(f) {
   return `<div class="item"><div class="h"><div><span class="pill">${esc(f.category)}</span> <b>${esc(f.mine ? "You" : f.teacher)}</b> → ${esc(f.department)} HOD
@@ -679,13 +1011,13 @@ function showSecrets(title, rows) {
 async function viewAdmin() {
   const tab = S.sub.adm || "users";
   const users = await rpc("slms_admin_users"); S.look = await rpc("slms_lookups");
-  const staff = users.filter((u) => u.role !== "student");
+  const staff = users.filter((u) => ["teacher", "hod", "admin"].includes(u.role));
   const depts = S.look.departments;
-  const tabs = [["users", "Staff accounts"], ["students", "Students"], ["classes", "Classes"], ["subjects", "Subjects"], ["enrol", "Subject classes"], ["assign", "Teaching assignments"], ["check", "Attendance check"], ["backup", "Backup & data"]];
+  const tabs = [["users", "Staff accounts"], ["students", "Students"], ["parents", "Parents"], ["classes", "Classes"], ["subjects", "Subjects"], ["enrol", "Subject classes"], ["assign", "Teaching assignments"], ["check", "Attendance check"], ["backup", "Backup & data"]];
   let body = "";
   if (tab === "users" || tab === "students") {
     const isStu = tab === "students";
-    const list = users.filter((u) => isStu ? u.role === "student" : u.role !== "student");
+    const list = users.filter((u) => isStu ? u.role === "student" : ["teacher", "hod", "admin"].includes(u.role));
     const fc = S.sub.stuc || "";
     const shown = isStu && fc ? list.filter((u) => u.class_id === fc) : list;
     body = `${isStu ? `<form class="card" id="imp"><h3>Import students into a class</h3><div class="row"><label>Class<select name="c" required>${opt("", "Choose…")}${S.look.classes.map((c) => opt(c.id, c.name)).join("")}</select></label></div>
@@ -695,11 +1027,13 @@ async function viewAdmin() {
         <label>Full name<input name="f" required placeholder="Ms. Tisha Cox"></label><label>Username<input name="u" required pattern="[a-z0-9._-]{3,40}" placeholder="tisha.cox" autocapitalize="none"></label>
         <label>Role<select name="r">${opt("teacher", "Teacher")}${opt("hod", "Head of Department")}${opt("admin", "Administrator")}</select></label>
         <label>Department<input name="d" list="dl" placeholder="Mathematics & Science"><datalist id="dl">${depts.map((d) => opt(d, d)).join("")}</datalist></label></div>
+        <div><span class="muted" style="font-weight:600">Dean of Discipline for:</span> ${[1, 2, 3, 4, 5, 6].map((n) => `<label style="display:inline-flex;flex-direction:row;gap:4px;align-items:center;margin-right:10px"><input type="checkbox" name="dn" value="${n}" style="width:auto"> Form ${n}</label>`).join("")}
+        <span class="muted">(leave unticked if not a Dean. Deans can record VIRTUS merits and demerits for every class.)</span></div>
         <button class="btn">Create account</button></form>`}
       <div class="card"><div class="row" style="justify-content:space-between"><h3>${isStu ? "Students" : "Staff"} (${shown.length})</h3>
       ${isStu ? `<label style="max-width:240px">Filter by class<select id="stuc">${opt("", "All classes")}${S.look.classes.map((c) => opt(c.id, c.name, c.id === fc)).join("")}</select></label>` : ""}</div>
       <div class="tw"><table><tr><th>Name</th><th>Username</th><th>${isStu ? "Class" : "Role · Department"}</th><th>Status</th><th></th></tr>
-      ${shown.map((u) => `<tr><td>${esc(u.full_name)}</td><td>${esc(u.username)}</td><td>${isStu ? esc(cls(u.class_id)?.name || "—") : esc({ teacher: "Teacher", hod: "HOD", admin: "Admin" }[u.role]) + (u.dean_forms ? " · Dean F" + u.dean_forms.join(",") : "") + (u.department ? " · " + esc(u.department) : "")}</td>
+      ${shown.map((u) => `<tr><td>${esc(u.full_name)}</td><td>${esc(u.username)}</td><td>${isStu ? esc(cls(u.class_id)?.name || "—") + (u.house ? ` · <span class="muted">${esc(u.house)}</span>` : ` · <span class="muted">no house</span>`) : esc({ teacher: "Teacher", hod: "HOD", admin: "Admin" }[u.role]) + (u.dean_forms && u.dean_forms.length ? " · Dean of Discipline (Form " + u.dean_forms.join(", ") + ")" : "") + (u.department ? " · " + esc(u.department) : "")}</td>
         <td>${u.active ? (u.must_change ? `<span class="pill submitted">Not signed in yet</span>` : `<span class="pill reviewed">Active</span>`) : `<span class="pill needs_changes">Disabled</span>`}</td>
         <td style="white-space:nowrap"><button class="btn sm ghost" data-eu="${u.id}">Edit</button> <button class="btn sm ghost" data-rp="${u.id}">Reset password</button></td></tr>`).join("") || `<tr><td colspan="5">None yet.</td></tr>`}</table></div></div>`;
   } else if (tab === "classes") {
@@ -718,6 +1052,8 @@ async function viewAdmin() {
       ${S.look.subjects.map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(s.department)}</td><td><input type="checkbox" data-core="${s.id}" style="width:auto"${s.core ? " checked" : ""}></td><td style="white-space:nowrap"><button class="btn sm ghost" data-es="${s.id}">Rename / move</button> <button class="btn sm red" data-ds="${s.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="4">No subjects yet.</td></tr>`}</table></div></div>`;
   } else if (tab === "enrol") {
     body = await enrolBody();
+  } else if (tab === "parents") {
+    body = await parentsBody(users);
   } else if (tab === "check") {
     body = await adminCheckBody(users);
   } else if (tab === "backup") {
@@ -735,22 +1071,28 @@ async function viewAdmin() {
       <label>Teacher<select name="t" required>${opt("", "Choose…")}${teachers.map((u) => opt(u.id, u.full_name)).join("")}</select></label>
       <label>Class<select name="c" required>${opt("", "Choose…")}${S.look.classes.map((c) => opt(c.id, c.name)).join("")}</select></label>
       <label>Subject<select name="s" required>${opt("", "Choose…")}${S.look.subjects.map((s) => opt(s.id, s.name)).join("")}</select></label></div><button class="btn">Assign</button></form>
-      <div class="card"><p class="muted" style="margin-top:0">Timetable days: click a day to switch it on or off. Attendance is due only on the blue days.</p><div class="tw"><table><tr><th>Teacher</th><th>Class</th><th>Subject</th><th>Timetable days</th><th></th></tr>
-      ${S.look.teaching.map((t) => ({ t, u: byId(users, t.teacher_id) })).sort((a, b) => (a.u?.full_name || "").localeCompare(b.u?.full_name || ""))
+      <div class="card"><p class="muted" style="margin-top:0">Only the teachers assigned here (and each class's form teachers) can take attendance, enter CAP marks and record VIRTUS merits and demerits for a class. Deans of Discipline and the administrator can record VIRTUS for every class. Timetable days: click a day to switch it on or off. Attendance is due only on the blue days.</p>
+      <div class="row noprint"><label>Show teacher<select id="taf">${opt("", "All teachers")}${teachers.map((u) => opt(u.id, u.full_name, u.id === S.sub.taf)).join("")}</select></label>
+      <label>Show class<select id="tac">${opt("", "All classes")}${S.look.classes.map((c) => opt(c.id, c.name, c.id === S.sub.tac)).join("")}</select></label></div><div class="tw"><table><tr><th>Teacher</th><th>Class</th><th>Subject</th><th>Timetable days</th><th></th></tr>
+      ${S.look.teaching.filter((t) => (!S.sub.taf || t.teacher_id === S.sub.taf) && (!S.sub.tac || t.class_id === S.sub.tac)).map((t) => ({ t, u: byId(users, t.teacher_id) })).sort((a, b) => (a.u?.full_name || "").localeCompare(b.u?.full_name || ""))
         .map(({ t, u }) => `<tr><td>${esc(u?.full_name)}</td><td>${esc(cls(t.class_id)?.name)}</td><td>${esc(subj(t.subject_id)?.name)}</td><td style="white-space:nowrap">${DAYN.map((n) => `<button class="dy${(t.days || DAYN).includes(n) ? " on" : ""}" data-dy="${t.id}|${n}">D${n}</button>`).join("")}</td><td><button class="btn sm red" data-da="${t.id}">Remove</button></td></tr>`).join("") || `<tr><td colspan="5">No assignments yet.</td></tr>`}</table></div></div>`;
   }
   shell(`<h2>Admin</h2><div class="sub">${tabs.map(([k, l]) => `<button data-at="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div>${body}`);
   document.querySelectorAll("[data-at]").forEach((b) => b.addEventListener("click", () => { S.sub.adm = b.dataset.at; viewAdmin(); }));
   const reload = () => viewAdmin();
   wireAdminCheck(reload);
+  wireParents(reload);
   wireEnrol(reload);
   document.querySelectorAll("[data-core]").forEach((c) => c.addEventListener("change", () => busy(null, async () => {
     await rpc("slms_admin_set_core", { p_subject: c.dataset.core, p_core: c.checked }); subj(c.dataset.core).core = c.checked;
     toast(c.checked ? "Every student in the class now takes this subject." : "Only students added in Subject classes take this subject."); })));
   $("#bk")?.addEventListener("click", (e) => busy(e.target, async () => { const d = await downloadBackup(); toast(`Backup downloaded: ${d.users.length} people, ${d.attendance.length} attendance records, ${d.cap_marks.length} CAP mark rows.`); }));
   $("#stuc")?.addEventListener("change", (e) => { S.sub.stuc = e.target.value; reload(); });
+  $("#taf")?.addEventListener("change", (e) => { S.sub.taf = e.target.value; reload(); });
+  $("#tac")?.addEventListener("change", (e) => { S.sub.tac = e.target.value; reload(); });
   $("#nu")?.addEventListener("submit", (e) => { e.preventDefault(); const f = e.target; busy(f.querySelector("button"), async () => {
     const r = await rpc("slms_admin_save_user", { p_id: null, p_username: f.u.value, p_full_name: f.f.value, p_role: f.r.value, p_department: f.d.value, p_class_id: null, p_active: true });
+    const dn = [...f.querySelectorAll("[name=dn]:checked")].map((x) => Number(x.value)); if (dn.length) await rpc("slms_admin_set_dean", { p_user: r.id, p_forms: dn });
     await reload(); showSecrets("New staff account", [{ full_name: f.f.value, ...r }]); }); });
   $("#imp")?.addEventListener("submit", (e) => { e.preventDefault(); const f = e.target; busy(f.querySelector("button"), async () => {
     const r = await rpc("slms_admin_import_students", { p_class_id: f.c.value, p_names: f.n.value });
@@ -784,6 +1126,7 @@ function editUser(u, reload) {
     <label>Role<select name="r">${[["student", "Student"], ["teacher", "Teacher"], ["hod", "Head of Department"], ["admin", "Administrator"]].map(([k, l]) => opt(k, l, k === u.role)).join("")}</select></label>
     <label>Department<input name="d" value="${esc(u.department)}"></label>
     <label>Class (students)<select name="c">${opt("", "—")}${S.look.classes.map((c) => opt(c.id, c.name, c.id === u.class_id)).join("")}</select></label>
+    ${u.role === "student" ? `<label>House<select name="h">${opt("", "—")}${VIRTUS.HOUSES.map((h) => opt(h, h, h === u.house)).join("")}</select></label>` : ""}
     <label>Status<select name="a">${opt("1", "Active", u.active)}${opt("0", "Disabled (can't sign in)", !u.active)}</select></label></div>
     ${u.role !== "student" ? `<div><span class="muted" style="font-weight:600">Dean for:</span> ${[1, 2, 3, 4, 5, 6].map((n) => `<label style="display:inline-flex;flex-direction:row;gap:4px;align-items:center;margin-right:10px"><input type="checkbox" name="dn" value="${n}" style="width:auto"${(u.dean_forms || []).includes(n) ? " checked" : ""}> Form ${n}</label>`).join("")}
       <span class="muted">(leave all unticked if not a Dean)</span></div>` : ""}
@@ -792,6 +1135,7 @@ function editUser(u, reload) {
   $("#eux").addEventListener("click", () => box.remove());
   box.addEventListener("submit", (e) => { e.preventDefault(); busy(box.querySelector("button"), async () => {
     await rpc("slms_admin_save_user", { p_id: u.id, p_username: box.u.value, p_full_name: box.f.value, p_role: box.r.value, p_department: box.d.value, p_class_id: box.c.value || null, p_active: box.a.value === "1" });
+    if (u.role === "student" && box.h) await rpc("slms_admin_set_house", { p_user: u.id, p_house: box.h.value });
     if (u.role !== "student") await rpc("slms_admin_set_dean", { p_user: u.id, p_forms: [...box.querySelectorAll("[name=dn]:checked")].map((x) => Number(x.value)) });
     toast("Saved."); reload(); }); });
 }
@@ -837,7 +1181,7 @@ function wireEnrol(reload) {
 
 
 /* ---------- notices ---------- */
-const AUD = { school: "Whole school", staff: "All staff", students: "All students", form: "Form", class: "Class" };
+const AUD = { school: "Whole school", staff: "All staff", students: "All students", parents: "Parents", form: "Form", class: "Class" };
 function audLabel(n) { return n.audience === "form" ? "Form " + n.form : n.audience === "class" ? n.class : AUD[n.audience]; }
 function noticeItem(n) {
   return `<div class="item"><div class="h"><div><span class="pill">${esc(audLabel(n))}</span> <b>${esc(n.title)}</b>
@@ -854,7 +1198,7 @@ function wireNotices(reload) {
 function noticeAudiences() {
   const out = [];
   if (isAdmin()) out.push(["school", "Whole school"], ["students", "All students"]);
-  if (isHod()) out.push(["staff", "All staff"]);
+  if (isHod()) out.push(["staff", "All staff"], ["parents", "All parents"]);
   const forms = [...new Set(myClasses().map((c) => c.form))].sort();
   forms.forEach((f) => out.push(["form:" + f, "Form " + f + " (all classes)"]));
   myClasses().forEach((c) => out.push(["class:" + c.id, "Class " + c.name]));
@@ -869,7 +1213,7 @@ async function viewNotices() {
       <label>Show until (optional)<input type="date" name="x" min="${today()}"></label></div>
       <label>Title<input name="t" required maxlength="150" placeholder="e.g. Form 3 Mathematics test moved to Thursday"></label>
       <label>Message<textarea name="b" required maxlength="3000"></textarea></label>
-      <button class="btn">Post notice</button> <span class="muted">Students see notices for the whole school, all students, their form and their class.</span></form>` : ""}
+      <button class="btn">Post notice</button> <span class="muted">Students see notices for the whole school, all students, their form and their class. Parents see notices for the whole school, all parents, and their daughter's form and class.</span></form>` : ""}
     ${list.length ? list.map(noticeItem).join("") : `<div class="empty">There are no notices right now.</div>`}`);
   $("#nf")?.addEventListener("submit", (e) => {
     e.preventDefault(); const f = e.target; const [a, v] = f.a.value.split(":");
@@ -1296,7 +1640,7 @@ async function viewDeanDesk() {
 }
 
 const VIEWS = { dean: viewDeanReport, desk: viewDeanDesk, notices: viewNotices, sreport: viewStudentReports, home: viewHome, plans: viewPlans, res: viewRes, roll: viewRoll, report: viewReport, fb: viewFb, review: viewReview,
-  admin: viewAdmin, learn: viewLearn, myroll: viewMyRoll, cap: viewCap, mymarks: viewMyMarks, account: () => viewAccount(false) };
+  admin: viewAdmin, learn: viewLearn, myroll: viewMyRoll, progress: viewProgress, proll: viewPRoll, virtus: viewVirtus, myvirtus: viewMyVirtus, pvirtus: viewMyVirtus, cap: viewCap, mymarks: viewMyMarks, account: () => viewAccount(false) };
 const _go = go; go = function (tab, keep) { if (tab !== S.tab && !keep) { S.sub.newForm = false; S.sub.edit = null; } _go(tab); };
 
 /* ---------- boot ---------- */

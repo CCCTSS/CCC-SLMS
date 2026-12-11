@@ -743,7 +743,7 @@ function vtEvent(e, opts = {}) {
   const k = e.kind, r = e.status === "restored";
   return `<div class="vt-ev ${k} ${r ? "restored" : ""}"><div class="h"><div><span class="pts ${r ? "r" : k === "merit" ? "m" : "d"}">${k === "merit" ? "+" : "−"}${e.points}</span>
       <b>${esc(e.behaviour)}</b>${opts.who ? ` · <span>${esc(opts.who)}</span>` : ""}
-      <div class="muted">${k === "merit" ? "Merit" : "Demerit"} · ${esc(vtLevel(k, e.level))} · ${esc(e.category)} · ${fmtDate(e.day)}${e.teacher ? " · " + esc(e.teacher) : ""}${e.term && opts.term ? " · " + esc(e.term) : ""}</div></div>
+      <div class="muted">${k === "merit" ? "Merit" : "Demerit"} · ${esc(vtLevel(k, e.level))} · ${esc(e.category)} · ${fmtDate(e.day)}${e.teacher ? " · Recorded by " + esc(e.teacher) : ""}${e.term && opts.term ? " · " + esc(e.term) : ""}</div></div>
       <div>${r ? `<span class="pill reviewed">Restored</span>` : e.dean_referral ? `<span class="pill needs_changes">Dean referral</span>` : ""}
       ${opts.restore && k === "demerit" && !r ? `<button class="btn sm ghost noprint" data-vres="${e.id}">Restore</button>` : ""}
       ${opts.del && e.can_delete ? `<button class="btn sm red noprint" data-vdel="${e.id}">Undo</button>` : ""}</div></div>
@@ -761,15 +761,19 @@ function vtWireEvents(reload) {
 async function viewVirtus() {
   if (!S.look) S.look = await rpc("slms_lookups");
   const v = S.sub.vt || "record";
-  const bar = `<div class="sub noprint">${[["record", "Record"], ["sheet", "Class sheet"], ["follow", "Follow-up"], ["houses", "House Cup"], ["guide", "Guide"]].map(([k, l]) => `<button data-subview="vt:${k}" class="${v === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
-  return ({ record: vtRecord, sheet: vtSheet, follow: vtFollow, houses: vtHouses, guide: vtGuide }[v] || vtRecord)(bar);
+  const bar = `<div class="sub noprint">${[["record", "Record"], ["entries", "All entries"], ["sheet", "Class sheet"], ["follow", "Follow-up"], ["houses", "House Cup"], ["guide", "Guide"]].map(([k, l]) => `<button data-subview="vt:${k}" class="${v === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  return ({ record: vtRecord, entries: vtEntries, sheet: vtSheet, follow: vtFollow, houses: vtHouses, guide: vtGuide }[v] || vtRecord)(bar);
 }
 async function vtRecord(bar) {
   const mine = vtClasses();
   if (!mine.length) return shell(`${vtBanner("Record a merit or demerit")}${bar}<div class="empty">VIRTUS is used by form teachers for their own form class. You aren't a form teacher, so there's nothing to record here. To report a merit or a concern about a student, speak to her form teacher or use Report to Dean. (The administrator sets form teachers in Admin → Classes.)</div>`);
-  const st = S.sub.vr || (S.sub.vr = { k: "merit", c: mine[0].id, l: 1, cat: VIRTUS.CATS[0] });
-  if (!mine.some((c) => c.id === st.c)) st.c = mine[0].id;
-  const studs = st.c ? await rpc("slms_class_students", { p_class: st.c }) : [];
+  const rforms = [...new Set(mine.map((c) => c.form))].sort((x, y) => x - y).filter((f) => mine.filter((c) => c.form === f).length > 1);
+  const rFirst = !isAdmin() && deanForms().length && rforms.length ? "all:" + rforms[0] : mine[0].id;
+  const st = S.sub.vr || (S.sub.vr = { k: "merit", c: rFirst, l: 1, cat: VIRTUS.CATS[0] });
+  if (String(st.c).startsWith("all:") ? !rforms.includes(Number(st.c.slice(4))) : !mine.some((c) => c.id === st.c)) st.c = rFirst;
+  const rClasses = String(st.c).startsWith("all:") ? mine.filter((c) => c.form === Number(st.c.slice(4))) : [cls(st.c)];
+  const studs = [];
+  for (const c of rClasses) (await rpc("slms_class_students", { p_class: c.id })).forEach((u) => studs.push({ ...u, cname: rClasses.length > 1 ? c.name : "" }));
   const recent = await rpc("slms_virtus_recent");
   const pool = (st.k === "merit" ? VIRTUS.MERITS : VIRTUS.DEMERITS).filter((x) => x[1] === st.l);
   if (!pool.some((x) => x[0] === st.cat) && pool.length) st.cat = pool[0][0];
@@ -778,10 +782,10 @@ async function vtRecord(bar) {
   shell(`${vtBanner("Record a merit or demerit")}${bar}
     <form class="card" id="vf"><div class="row" style="align-items:center;margin-bottom:12px"><div class="vt-k"><button type="button" data-vk="merit" class="merit ${st.k === "merit" ? "on" : ""}">＋ Merit</button><button type="button" data-vk="demerit" class="demerit ${st.k === "demerit" ? "on" : ""}">− Demerit</button></div>
       <span class="muted">${st.k === "merit" ? "Catch them being good: merits also earn points for her House." : "Every demerit comes with a restorative step, and can be restored once she makes amends."}</span></div>
-    <div class="row"><label>Class (${esc(vtScope())})<select id="vc">${mine.map((c) => opt(c.id, c.name, c.id === st.c)).join("")}</select></label>
+    <div class="row"><label>Class (${esc(vtScope())})<select id="vc">${rforms.map((f) => opt("all:" + f, `All Form ${f} classes`, st.c === "all:" + f)).join("")}${mine.map((c) => opt(c.id, c.name, c.id === st.c)).join("")}</select></label>
       <label>Find a student<input id="vq" placeholder="Type a name…"></label></div>
     <div class="row" style="justify-content:space-between"><span class="muted">Tick one or more students${st.k === "merit" ? " (e.g. a whole group that helped)" : ""}.</span><span class="muted"><a href="#" id="vall">Select all</a> · <a href="#" id="vnone">Clear</a> · <b id="vn">0</b> selected</span></div>
-    <div class="vt-stu">${studs.map((u) => `<label data-n="${esc(u.full_name.toLowerCase())}"><input type="checkbox" name="s" value="${u.id}"> ${esc(u.full_name)}</label>`).join("") || `<span class="muted">No students in this class.</span>`}</div>
+    <div class="vt-stu">${studs.map((u) => `<label data-n="${esc((u.full_name + " " + u.cname).toLowerCase())}"><input type="checkbox" name="s" value="${u.id}"> ${esc(u.full_name)}${u.cname ? ` <span class="muted">${esc(u.cname)}</span>` : ""}</label>`).join("") || `<span class="muted">No students in this class.</span>`}</div>
     <div class="row"><label>Level<select id="vl">${VIRTUS.LEVELS[st.k].map(([n, l]) => opt(n, `${l} (1–5 pts)`, n === st.l)).join("")}</select></label>
       <label>Category<select id="vcat">${VIRTUS.CATS.map((c) => opt(c, c + (pool.some((x) => x[0] === c) ? "" : " (describe in comment)"), c === st.cat)).join("")}</select></label></div>
     <p class="muted" style="margin:-4px 0 10px"><b>${esc(lv[1])}:</b> ${esc(VIRTUS.LEVEL_ACTION[st.k][st.l])}</p>
@@ -819,32 +823,59 @@ async function vtRecord(bar) {
   f.b.addEventListener("change", () => { f.p.value = f.b.value.split("|")[1]; });
   vtWireEvents(() => vtRecord(bar));
 }
+// every entry in the classes she can see, by any teacher (a Dean sees what her form teachers recorded)
+async function vtEntries(bar) {
+  const st = S.sub.ve || (S.sub.ve = { term: currentTerm(), c: "", t: "", k: "" });
+  const all = await rpc("slms_virtus_recent_scope", { p_term: st.term, p_limit: 300 });
+  const teachers = [...new Set(all.map((e) => e.teacher).filter(Boolean))].sort();
+  const classes = [...new Set(all.map((e) => e.class).filter(Boolean))].sort();
+  const list = all.filter((e) => (!st.c || e.class === st.c) && (!st.t || e.teacher === st.t) && (!st.k || e.kind === st.k));
+  const m = list.filter((e) => e.kind === "merit").reduce((a, e) => a + e.points, 0), d = list.filter((e) => e.kind === "demerit" && e.status === "active").reduce((a, e) => a + e.points, 0);
+  shell(`${vtBanner("All entries · " + vtScope())}${bar}
+    <div class="card noprint"><div class="row">
+      <label>Term<select id="vet">${termOptions().map((t) => opt(t, t, t === st.term)).join("")}</select></label>
+      <label>Class<select id="vec">${opt("", "All classes")}${classes.map((c) => opt(c, c, c === st.c)).join("")}</select></label>
+      <label>Recorded by<select id="ver">${opt("", "All teachers")}${teachers.map((t) => opt(t, t, t === st.t)).join("")}</select></label>
+      <label>Type<select id="vek">${opt("", "Merits and demerits")}${opt("merit", "Merits only", st.k === "merit")}${opt("demerit", "Demerits only", st.k === "demerit")}</select></label></div>
+      <p class="muted" style="margin:0">Everything recorded in ${esc(vtScope())} this term by any teacher, newest first: ${list.length} entr${list.length === 1 ? "y" : "ies"}, <b style="color:var(--ok)">+${m}</b> merit and <b style="color:var(--bad)">−${d}</b> demerit points. Restore a demerit once the student has made amends.</p></div>
+    <div class="card">${list.length ? list.map((e) => vtEvent(e, { who: `${e.student} (${e.class || ""})`, restore: e.can_restore, del: true })).join("") : `<div class="empty">No entries yet${st.c || st.t || st.k ? " for this filter" : " this term"}.</div>`}</div>`);
+  [["#vet", "term"], ["#vec", "c"], ["#ver", "t"], ["#vek", "k"]].forEach(([id, k]) => $(id).addEventListener("change", (e) => { st[k] = e.target.value; vtEntries(bar); }));
+  vtWireEvents(() => vtEntries(bar));
+}
 async function vtSheet(bar) {
   const classes = vtClasses();
   if (!classes.length) return shell(`${vtBanner("Class sheet")}${bar}<div class="empty">VIRTUS is used by form teachers for their own form class, by each Dean for every class in her Form, and by the administrator for every class.</div>`);
-  const st = S.sub.vs || (S.sub.vs = { c: classes[0].id, term: currentTerm() });
-  if (!classes.some((c) => c.id === st.c)) st.c = classes[0].id;
-  const rows = await rpc("slms_virtus_class", { p_class: st.c, p_term: st.term });
+  // "all:<form>" shows every class of a Form in one table (default for Deans)
+  const forms = [...new Set(classes.map((c) => c.form))].sort((x, y) => x - y);
+  const firstAll = !isAdmin() && deanForms().length && classes.length > 1 ? "all:" + forms[0] : classes[0].id;
+  const st = S.sub.vs || (S.sub.vs = { c: firstAll, term: currentTerm() });
+  const isAll = String(st.c).startsWith("all:");
+  if (isAll ? !forms.includes(Number(st.c.slice(4))) : !classes.some((c) => c.id === st.c)) st.c = firstAll;
+  const shown = String(st.c).startsWith("all:") ? classes.filter((c) => c.form === Number(st.c.slice(4))) : [cls(st.c)];
+  const byClass = [];
+  for (const c of shown) byClass.push([c, await rpc("slms_virtus_class", { p_class: c.id, p_term: st.term })]);
+  const rows = byClass.flatMap(([c, rs]) => rs.map((r) => ({ ...r, cname: c.name })));
+  const multi = shown.length > 1, title = multi ? `Form ${shown[0].form} · all classes` : shown[0].name;
   const sum = (r, g) => VIRTUS.CATS.reduce((a, k) => a + (r.cells[g + "|" + k] || 0), 0);
   shell(`${vtBanner("Class sheet")}${bar}
-    <div class="card noprint"><div class="row"><label>Class<select id="vsc">${classes.map((c) => opt(c.id, c.name, c.id === st.c)).join("")}</select></label>
+    <div class="card noprint"><div class="row"><label>Class<select id="vsc">${forms.filter((f) => classes.filter((c) => c.form === f).length > 1).map((f) => opt("all:" + f, `All Form ${f} classes`, st.c === "all:" + f)).join("")}${classes.map((c) => opt(c.id, c.name, c.id === st.c)).join("")}</select></label>
       <label>Term<select id="vst">${termOptions().map((t) => opt(t, t, t === st.term)).join("")}</select></label>
-      <button class="btn gold" id="vx">Export class to Excel</button>${classes.length > 1 ? `<button class="btn ghost" id="vxa">Export all ${classes.length} classes</button>` : ""}<button class="btn ghost" onclick="print()">Print</button></div></div>
-    <div class="card"><h3>${esc(cls(st.c)?.name)} · ${esc(st.term)}</h3><p class="muted" style="margin-top:0">Points this term. Restored demerits don't count. Click a name to see her record and restore demerits.</p>
-    <div class="tw"><table><tr><th>Student</th><th>House</th><th>Demerits L1</th><th>Demerits L2</th><th>Demerits L3–5</th><th>Merits L1</th><th>Merits L2</th><th>Merits L3–5</th><th>Restored</th><th>Net</th><th>Step / Award</th></tr>
+      <button class="btn gold" id="vx">Export ${multi ? "these classes" : "class"} to Excel</button>${classes.length > 1 && !(multi && shown.length === classes.length) ? `<button class="btn ghost" id="vxa">Export all ${classes.length} classes</button>` : ""}<button class="btn ghost" onclick="print()">Print</button></div></div>
+    <div class="card"><h3>${esc(title)} · ${esc(st.term)}</h3><p class="muted" style="margin-top:0">${multi ? `${shown.map((c) => esc(c.name)).join(", ")} · ${rows.length} students. ` : ""}Points this term. Restored demerits don't count. Click a name to see her record and restore demerits.</p>
+    <div class="tw"><table><tr><th>Student</th>${multi ? "<th>Class</th>" : ""}<th>House</th><th>Demerits L1</th><th>Demerits L2</th><th>Demerits L3–5</th><th>Merits L1</th><th>Merits L2</th><th>Merits L3–5</th><th>Restored</th><th>Net</th><th>Step / Award</th></tr>
     ${rows.map((r) => { const d1 = sum(r, "demerit1"), d2 = sum(r, "demerit2"), d3 = sum(r, "demerit3") + sum(r, "demerit4") + sum(r, "demerit5"), m1 = sum(r, "merit1"), m2 = sum(r, "merit2"), m3 = sum(r, "merit3") + sum(r, "merit4") + sum(r, "merit5"), net = m1 + m2 + m3 - d1 - d2 - d3, s = VIRTUS.step(r.demerits), a = VIRTUS.award(r.merits);
-      return `<tr><td><a href="#" data-vstu="${r.id}"><b>${esc(r.full_name)}</b></a></td><td>${hchip(r.house)}</td><td class="c">${d1 || ""}</td><td class="c">${d2 || ""}</td><td class="c">${d3 ? `<span class="step">${d3}</span>` : ""}</td>
+      return `<tr><td><a href="#" data-vstu="${r.id}"><b>${esc(r.full_name)}</b></a></td>${multi ? `<td>${esc(r.cname)}</td>` : ""}<td>${hchip(r.house)}</td><td class="c">${d1 || ""}</td><td class="c">${d2 || ""}</td><td class="c">${d3 ? `<span class="step">${d3}</span>` : ""}</td>
         <td class="c">${m1 || ""}</td><td class="c">${m2 || ""}</td><td class="c">${m3 ? `<span class="award">${m3}</span>` : ""}</td><td class="c muted">${r.restored || ""}</td><td class="c"><b style="color:${net < 0 ? "var(--bad)" : net > 0 ? "var(--ok)" : "var(--muted)"}">${net > 0 ? "+" : ""}${net}</b></td>
-        <td>${s ? `<span class="step">${s[1]}</span> ` : ""}${a ? `<span class="award">${a[1]}</span>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="11">No students in this class.</td></tr>`}</table></div></div>
+        <td>${s ? `<span class="step">${s[1]}</span> ` : ""}${a ? `<span class="award">${a[1]}</span>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="12">No students.</td></tr>`}</table></div></div>
     <div id="vdet"></div>`);
   $("#vsc").addEventListener("change", (e) => { st.c = e.target.value; vtSheet(bar); });
   $("#vst").addEventListener("change", (e) => { st.term = e.target.value; vtSheet(bar); });
   const exp = async (list, name) => {
-    const all = []; for (const c of list) all.push([c.name, c.id === st.c ? rows : await rpc("slms_virtus_class", { p_class: c.id, p_term: st.term })]);
+    const all = []; for (const c of list) { const have = byClass.find(([x]) => x.id === c.id); all.push([c.name, have ? have[1] : await rpc("slms_virtus_class", { p_class: c.id, p_term: st.term })]); }
     const houses = await rpc("slms_virtus_houses", { p_term: st.term }).catch(() => []);
     saveBlob(VIRTUS.workbook(st.term, all, houses), `VIRTUS-Merit-Demerit-${name}-${st.term}.xlsx`.replace(/[^\w.\-]+/g, "-")); toast("Excel file downloaded.");
   };
-  $("#vx").addEventListener("click", (e) => busy(e.target, () => exp([cls(st.c)], cls(st.c).name)));
+  $("#vx").addEventListener("click", (e) => busy(e.target, () => exp(shown, multi ? `Form-${shown[0].form}` : shown[0].name)));
   $("#vxa")?.addEventListener("click", (e) => busy(e.target, () => exp(classes, isAdmin() ? "Whole-school" : "My-classes")));
   document.querySelectorAll("[data-vstu]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); vtDetail(a.dataset.vstu, byId(rows, a.dataset.vstu)?.full_name, st.term, () => vtSheet(bar)); }));
 }

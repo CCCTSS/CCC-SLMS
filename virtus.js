@@ -129,7 +129,7 @@
   const LADDER = [
     [10, "Step 1", "Form teacher: restorative conversation. The record is visible to the parent in the portal."],
     [20, "Step 2", "Form teacher contacts the parent; written reflection and a behaviour goal."],
-    [30, "Step 3", "Dean of Discipline meets the student and parent."],
+    [30, "Step 3", "Dean meets the student and parent."],
     [40, "Step 4", "Dean and Guidance Counsellor: behaviour support plan."],
     [50, "Step 5", "Referral to the Principal (National School Code of Conduct)."]
   ];

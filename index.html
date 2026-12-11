@@ -143,7 +143,7 @@ const ERR = {
   cannot_demote_self: "You can't remove your own admin access.", bad_email: "Please check the email address(es).", student_not_in_class: "That student isn't in the chosen class.",
   email_not_configured: "Email isn't set up yet: the Microsoft 365 connection needs to be added in Supabase (see the setup steps).", no_sender: "Set the \"Send from\" mailbox first.", no_recipients: "Add the administrator email(s) first.", microsoft_sign_in_failed: "Microsoft 365 refused the sign-in. Check the app registration and secret.", send_failed: "Microsoft 365 didn't send the email. Check the \"Send from\" mailbox and the Mail.Send permission.", bad_timetable: "That isn't a timetable export file.", future_date: "Attendance can't be recorded for a future date.",
   duplicate: "That name is already in use.", not_teacher: "Choose a teacher.",
-  bad_date: "The \"show until\" date can't be in the past.", no_student: "No student has that username. Check Admin → Students.", need_restorative: "Choose the restorative step (Correction with Love) for a demerit.", too_old: "Merits and demerits can be recorded up to 30 days back.", dean_only: "Only a Dean of Discipline or the administrator can restore a Level 3 demerit.", bad_input: "Please check the form and try again."
+  bad_date: "The \"show until\" date can't be in the past.", no_student: "No student has that username. Check Admin → Students.", need_restorative: "Choose the restorative step for a demerit.", too_old: "Merits and demerits can be recorded up to 30 days back.", dean_only: "Only a Dean of Discipline or the administrator can restore a Level 3 demerit.", bad_input: "Please check the form and try again."
 };
 
 /* ---------- state ---------- */
@@ -724,11 +724,11 @@ function wireParents(reload) {
     busy(b, async () => { await rpc("slms_admin_save_user", { p_id: p.id, p_username: p.username, p_full_name: p.full_name, p_role: "parent", p_department: "", p_class_id: null, p_active: !p.active }); toast(p.active ? "Parent login disabled." : "Parent login enabled."); reload(); }); }));
 }
 
-/* ---------- VIRTUS — Correction with Love ---------- */
-const hchip = (h) => h ? `<span class="hchip" style="background:${VIRTUS.HOUSE_COLOUR[h] || "#6b5a4f"}">${esc(h)}</span>` : `<span class="muted">—</span>`;
+/* ---------- VIRTUS (Courage, Excellence) ---------- */
+const hchip = (h) => h ? `<span class="hchip" style="background:${VIRTUS.HOUSE_COLOUR[h] || "#6b5a4f"};color:${VIRTUS.HOUSE_TEXT[h] || "#fff"};border:1px solid rgba(0,0,0,.18)">${esc(h)}</span>` : `<span class="muted">—</span>`;
 const vtLevel = (k, l) => (VIRTUS.LEVELS[k].find((x) => x[0] === l) || [l, "Level " + l])[1];
 function vtBanner(sub) {
-  return `<div class="vt-banner"><img src="crest.png" alt=""><div><b>VIRTUS</b><br><span>Correction with Love · ${esc(sub)}</span></div></div>`;
+  return `<div class="vt-banner"><img src="crest.png" alt=""><div><b>VIRTUS</b><br><span>Courage, Excellence · ${esc(sub)}</span></div></div>`;
 }
 // VIRTUS access: the administrator and Deans of Discipline work with every class; other staff only with classes assigned to them
 function vtClasses() {
@@ -746,7 +746,7 @@ function vtEvent(e, opts = {}) {
       ${opts.restore && k === "demerit" && !r ? `<button class="btn sm ghost noprint" data-vres="${e.id}">Restore</button>` : ""}
       ${opts.del && e.can_delete ? `<button class="btn sm red noprint" data-vdel="${e.id}">Undo</button>` : ""}</div></div>
     ${e.note ? `<div class="note">${esc(e.note)}</div>` : ""}
-    ${k === "demerit" && e.restorative ? `<div class="muted" style="margin-top:6px">♥ Correction with Love: <b>${esc(e.restorative)}</b></div>` : ""}
+    ${k === "demerit" && e.restorative ? `<div class="muted" style="margin-top:6px">♥ Restorative step: <b>${esc(e.restorative)}</b></div>` : ""}
     ${r ? `<div class="muted" style="margin-top:4px">Restored${e.restored_by ? " by " + esc(e.restored_by) : ""}: ${esc(e.restore_note || "")}</div>` : ""}</div>`;
 }
 function vtWireEvents(reload) {
@@ -773,7 +773,7 @@ async function vtRecord(bar) {
   const lv = VIRTUS.LEVELS[st.k].find((x) => x[0] === st.l) || VIRTUS.LEVELS[st.k][0];
   shell(`${vtBanner("Record a merit or demerit")}${bar}
     <form class="card" id="vf"><div class="row" style="align-items:center;margin-bottom:12px"><div class="vt-k"><button type="button" data-vk="merit" class="merit ${st.k === "merit" ? "on" : ""}">＋ Merit</button><button type="button" data-vk="demerit" class="demerit ${st.k === "demerit" ? "on" : ""}">− Demerit</button></div>
-      <span class="muted">${st.k === "merit" ? "Catch them being good: merits also earn points for her House." : "Correct with love: every demerit comes with a restorative step, and can be restored once she makes amends."}</span></div>
+      <span class="muted">${st.k === "merit" ? "Catch them being good: merits also earn points for her House." : "Every demerit comes with a restorative step, and can be restored once she makes amends."}</span></div>
     <div class="row"><label>Class${isAdmin() || isDean() ? " (all classes)" : " (your assigned classes)"}<select id="vc">${mine.map((c) => opt(c.id, c.name, c.id === st.c)).join("")}</select></label>
       <label>Find a student<input id="vq" placeholder="Type a name…"></label></div>
     <div class="row" style="justify-content:space-between"><span class="muted">Tick one or more students${st.k === "merit" ? " (e.g. a whole group that helped)" : ""}.</span><span class="muted"><a href="#" id="vall">Select all</a> · <a href="#" id="vnone">Clear</a> · <b id="vn">0</b> selected</span></div>
@@ -783,7 +783,7 @@ async function vtRecord(bar) {
     <div class="row"><label style="flex:3 1 320px">${st.k === "merit" ? "What she did well" : "Behaviour (from the Student Handbook)"}<select name="b">${cat.map(([, , t, p]) => opt(t + "|" + p, `${t} · ${p} pts`)).join("")}${opt("other|" + lv[2], "Other – describe in the comment")}</select></label>
       <label style="flex:1 1 120px">Points (${lv[2]}–${lv[3]})<input type="number" name="p" min="${lv[2]}" max="${lv[3]}" value="${cat[0]?.[3] || lv[2]}" required></label>
       <label style="flex:1 1 150px">Date<input type="date" name="d" value="${today()}" max="${today()}" min="${daysAgo(30)}" required></label></div>
-    ${st.k === "demerit" ? `<label>♥ Correction with Love – restorative step taken<select name="r" required>${opt("", "Choose…")}${VIRTUS.RESTORE.map((r) => opt(r, r)).join("")}</select></label>` : ""}
+    ${st.k === "demerit" ? `<label>♥ Restorative step taken<select name="r" required>${opt("", "Choose…")}${VIRTUS.RESTORE.map((r) => opt(r, r)).join("")}</select></label>` : ""}
     <label>Comment (the student and her parent can see this)<textarea name="n" maxlength="1000" style="min-height:60px" placeholder="${st.k === "merit" ? "e.g. Helped a new student find her classes all week." : "e.g. Reminded twice during the lesson; we spoke after class and she apologised."}"></textarea></label>
     ${st.l === 3 ? `<div class="note" style="background:#fde8e6"><b>Level 3 is serious.</b> Saving also sends an urgent report to the Dean's Desk for each student, as the National School Code of Conduct requires.</div>` : ""}
     <div class="row" style="margin-top:12px"><button class="btn ${st.k === "demerit" ? "brown" : ""}">${st.k === "merit" ? "Award merit" : "Record demerit"}</button><span class="muted">Term: <b>${esc(currentTerm())}</b></span></div></form>
@@ -868,7 +868,7 @@ async function vtFollow(bar) {
 function houseBars(h) {
   const max = Math.max(1, ...h.map((x) => Math.abs(x.points)));
   return h.map((x, i) => `<div class="hbar"><div class="n">${i === 0 && x.points > 0 ? "🏆 " : ""}${esc(x.house)}<div class="muted" style="font-weight:400">${x.merits} merits · ${x.demerits} demerits · ${x.students} girls</div></div>
-    <div class="b"><div style="width:${Math.max(6, Math.round((Math.max(0, x.points) / max) * 100))}%;background:${VIRTUS.HOUSE_COLOUR[x.house]}">${x.points}</div></div></div>`).join("");
+    <div class="b"><div style="width:${Math.max(6, Math.round((Math.max(0, x.points) / max) * 100))}%;background:${VIRTUS.HOUSE_COLOUR[x.house]};color:${VIRTUS.HOUSE_TEXT[x.house]}">${x.points}</div></div></div>`).join("");
 }
 async function vtHouses(bar) {
   const term = S.sub.vht || currentTerm();
@@ -880,7 +880,7 @@ async function vtHouses(bar) {
 function vtGuide(bar) {
   const list = (arr, k) => VIRTUS.CATS.map((c) => { const it = arr.filter((x) => x[0] === c); return it.length ? `<tr><td><b>${esc(c)}</b></td><td>${[1, 2, 3].map((l) => it.filter((x) => x[1] === l).map((x) => `${esc(x[2])} <span class="muted">(${x[3]})</span>`).join("<br>")).map((t) => t || `<span class="muted">—</span>`).slice(0, k === "merit" ? 2 : 3).map((t) => t).join("</td><td>")}</td></tr>` : ""; }).join("");
   shell(`${vtBanner("Guide")}${bar}
-    <div class="card"><h3>Correction with Love</h3><p>VIRTUS is the College's merit and demerit system, built on the school's Merit-Demerit sheet and the Student Handbook. It follows our Carmelite ethos: we correct behaviour <b>with love</b>, so every demerit comes with a restorative step, and a demerit can be <b>restored</b> (taken off her total) once the student has made amends. Merits are given generously and earn points for her House.</p>
+    <div class="card"><h3>VIRTUS: Courage, Excellence</h3><p>VIRTUS (Latin for courage and excellence) is the College's merit and demerit system, built on the school's Merit-Demerit sheet and the Student Handbook. It follows our Carmelite ethos: we correct behaviour <b>with love</b>, so every demerit comes with a restorative step, and a demerit can be <b>restored</b> (taken off her total) once the student has made amends. Merits are given generously and earn points for her House.</p>
     <ul><li><b>Level 1 – Order mark (1–5 pts):</b> minor breaches of the uniform, grooming, punctuality, classroom, assembly and environment rules.</li>
     <li><b>Level 2 – Conduct mark (5–10 pts):</b> serious or repeated breaches.</li>
     <li><b>Level 3 – Serious (10–20 pts):</b> offences the National School Code of Conduct treats as severe (fighting, threats, bullying, drugs, vandalism, cheating in an exam, cyberbullying, sexual harassment). Saving one sends an urgent report to the Dean automatically. Only the Dean or the administrator can restore it.</li>

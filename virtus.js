@@ -1,4 +1,4 @@
-/* VIRTUS — Correction with Love: Corpus Christi College merit and demerit system.
+/* VIRTUS (Courage, Excellence): Corpus Christi College merit and demerit system.
    Built from the school's Merit-Demerit System sheet (8 categories, Level 1 Order Marks 1–5 pts, Level 2 Conduct Marks 5–10 pts)
    and the Student Handbook (uniform, grooming, discipline & conduct, assembly rules, National School Code of Conduct). */
 (function () {
@@ -9,7 +9,9 @@
     "Classroom Conduct": "Classroom", "Use of School Property": "Property", "Compliance with Assembly Rules": "Assembly",
     "Respect for the Environment": "Environment", "Respect for Authority & Peers": "Respect" };
   const HOUSES = ["Our Lady of Mt. Carmel", "St. Teresa of Avila", "St. Therese of Lisieux", "St. Elijah", "St. John of the Cross"];
-  const HOUSE_COLOUR = { "Our Lady of Mt. Carmel": "#6b3f2a", "St. Teresa of Avila": "#1f4fa3", "St. Therese of Lisieux": "#b0476b", "St. Elijah": "#c0392b", "St. John of the Cross": "#1e7a3c" };
+  // house colours, as on the school's Merit-Demerit sheet
+  const HOUSE_COLOUR = { "Our Lady of Mt. Carmel": "#7030A0", "St. Teresa of Avila": "#FFFF00", "St. Therese of Lisieux": "#00B050", "St. Elijah": "#00B0F0", "St. John of the Cross": "#FF0000" };
+  const HOUSE_TEXT = { "Our Lady of Mt. Carmel": "#ffffff", "St. Teresa of Avila": "#14254a", "St. Therese of Lisieux": "#ffffff", "St. Elijah": "#14254a", "St. John of the Cross": "#ffffff" };
   const LEVELS = {
     demerit: [[1, "Level 1 · Order mark", 1, 5], [2, "Level 2 · Conduct mark", 5, 10], [3, "Level 3 · Serious – Dean referral", 10, 20]],
     merit: [[1, "Level 1 · Order mark", 1, 5], [2, "Level 2/3 · Conduct mark", 5, 10]]
@@ -109,11 +111,11 @@
     ["Respect for Authority & Peers", 2, "Leadership or service to the school", 8],
     ["Respect for Authority & Peers", 2, "Represented the school (sport, competition, community service)", 10]
   ];
-  const RESTORE = ["Correction with Love conversation", "Written reflection", "Apology (spoken or written)", "Restorative task / made amends",
+  const RESTORE = ["Restorative conversation", "Written reflection", "Apology (spoken or written)", "Restorative task / made amends",
     "Parent / guardian contacted", "Referred to form teacher", "Referred to Dean / Guidance"];
   // net active demerits this term → step on the correction ladder
   const LADDER = [
-    [10, "Step 1", "Form teacher: Correction with Love conversation. The record is visible to the parent in the portal."],
+    [10, "Step 1", "Form teacher: restorative conversation. The record is visible to the parent in the portal."],
     [20, "Step 2", "Form teacher contacts the parent; written reflection and a behaviour goal."],
     [30, "Step 3", "Dean of Discipline meets the student and parent."],
     [40, "Step 4", "Dean and Guidance Counsellor: behaviour support plan."],
@@ -138,27 +140,28 @@
       + `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${body}</sheetData>`
       + (merges.length ? `<mergeCells count="${merges.length}">${merges.map((m) => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>` : "") + `</worksheet>`;
   }
+  const hx = (h) => { const i = HOUSES.indexOf(h); return i < 0 ? 6 : 8 + i; };
   const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF14254A"/><name val="Calibri"/></font></fonts>
-<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
+<fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF14254A"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF14254A"/><name val="Calibri"/></font></fonts>
+<fills count="11"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFFDE8E6"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE3F4E8"/></patternFill></fill>
-<fill><patternFill patternType="solid"><fgColor rgb="FFF5EDE6"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF4D6"/></patternFill></fill></fills>
+<fill><patternFill patternType="solid"><fgColor rgb="FFF5EDE6"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF4D6"/></patternFill></fill>${HOUSES.map((h) => `<fill><patternFill patternType="solid"><fgColor rgb="FF${HOUSE_COLOUR[h].slice(1)}"/></patternFill></fill>`).join("")}</fills>
 <borders count="2"><border/><border><left style="thin"><color rgb="FFC8A27A"/></left><right style="thin"><color rgb="FFC8A27A"/></right><top style="thin"><color rgb="FFC8A27A"/></top><bottom style="thin"><color rgb="FFC8A27A"/></bottom></border></borders>
-<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="8"><xf/>
+<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="13"><xf/>
 <xf fontId="2"/>
 <xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
 <xf fontId="1" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
 <xf fontId="1" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
 <xf borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>
 <xf borderId="1" applyBorder="1"/>
-<xf fontId="1" fillId="5" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+<xf fontId="1" fillId="5" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>${HOUSES.map((h, i) => `<xf fontId="${HOUSE_TEXT[h] === "#ffffff" ? 3 : 4}" fillId="${6 + i}" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>`).join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   // groups in the school's sheet order: Demerit L1, Demerit L2, Merit L1, Merit L2/3 (+ Dean referrals)
   const GROUPS = [["demerit1", "Demerit Points - Level 1", "Order Mark (1-5 pts per infraction)", "Total Order Mark", 2],
     ["demerit2", "Demerit Points - Level 2", "Conduct Mark (5-10 pts per infraction)", "Total Conduct Mark", 2],
     ["merit1", "Merit Points - Level 1", "Order Mark (1-5 pts)", "Total Order Mark", 3],
     ["merit2", "Merit Points - Level 2/3", "Conduct Mark (5-10 pts)", "Total Conduct Mark", 3]];
   function classSheet(info, rows) {
-    const out = [[`FORM ${String(info.className).toUpperCase()} · VIRTUS — Correction with Love · ${info.term}`], [], ["Student name", "House Assignment"], ["", ""], ["", ""]];
+    const out = [[`FORM ${String(info.className).toUpperCase()} · VIRTUS (Courage, Excellence) · ${info.term}`], [], ["Student name", "House Assignment"], ["", ""], ["", ""]];
     const merges = ["A1:AQ1", "A3:A5", "B3:B5"]; let c = 2;
     GROUPS.forEach((g) => {
       out[2][c] = g[1]; out[3][c] = g[2]; merges.push(`${col(c)}3:${col(c + 8)}3`, `${col(c)}4:${col(c + 8)}4`);
@@ -175,24 +178,25 @@
       out.push(line);
     });
     const widths = [28, 22, ...Array(36).fill(11), 12, 11, 13, 12];
-    const style = (i, j) => i === 0 ? 1 : i >= 2 && i <= 4 ? (j < 2 ? 4 : j < 20 ? 2 : j < 38 ? 3 : 4) : (j < 2 ? 6 : (j === 10 || j === 19 || j === 28 || j === 37 || j === 40) ? 7 : 5);
+    const style = (i, j) => i === 0 ? 1 : i >= 2 && i <= 4 ? (j < 2 ? 4 : j < 20 ? 2 : j < 38 ? 3 : 4) : j === 1 ? hx(rows[i - 5]?.house) : (j < 2 ? 6 : (j === 10 || j === 19 || j === 28 || j === 37 || j === 40) ? 7 : 5);
     return sheetXml(out, merges, widths, style);
   }
   function masterSheet(term, all) {
-    const out = [[`MASTER SHEET · VIRTUS — Correction with Love · ${term}`], [], ["FORM", "NAME", "HOUSE", "TOTAL DEMERITS LEVEL 1", "TOTAL DEMERITS LEVEL 2", "LEVEL 3 (DEAN)", "TOTAL MERITS LEVEL 1", "TOTAL MERITS LEVEL 2-3", "NET", "CORRECTION STEP", "MERIT AWARD"]];
+    const out = [[`MASTER SHEET · VIRTUS (Courage, Excellence) · ${term}`], [], ["FORM", "NAME", "HOUSE", "TOTAL DEMERITS LEVEL 1", "TOTAL DEMERITS LEVEL 2", "LEVEL 3 (DEAN)", "TOTAL MERITS LEVEL 1", "TOTAL MERITS LEVEL 2-3", "NET", "CORRECTION STEP", "MERIT AWARD"]];
     all.forEach(([cn, rows]) => rows.forEach((r) => {
       const sum = (g) => CATS.reduce((a, k) => a + (r.cells?.[g + "|" + k] || 0), 0);
       const d1 = sum("demerit1"), d2 = sum("demerit2"), d3 = sum("demerit3"), m1 = sum("merit1"), m2 = sum("merit2");
       const s = step(r.demerits), a = award(r.merits);
       out.push([cn, r.full_name, r.house || "", d1, d2, d3, m1, m2, m1 + m2 - d1 - d2 - d3, s ? s[1] : "", a ? a[1] : ""]);
     }));
-    return sheetXml(out, ["A1:K1"], [12, 28, 22, 14, 14, 12, 14, 14, 10, 14, 14], (i, j) => i === 0 ? 1 : i === 2 ? 4 : i > 2 ? (j < 3 ? 6 : 5) : 0)
+    const flat = all.flatMap(([, rows]) => rows);
+    return sheetXml(out, ["A1:K1"], [12, 28, 22, 14, 14, 12, 14, 14, 10, 14, 14], (i, j) => i === 0 ? 1 : i === 2 ? 4 : i > 2 ? (j === 2 ? hx(flat[i - 3]?.house) : j < 3 ? 6 : 5) : 0)
       .replace(/<pane[^>]*\/>/, `<pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/>`);
   }
   function houseSheet(term, houses) {
     const out = [[`HOUSE CUP · ${term}`], [], ["POSITION", "HOUSE", "STUDENTS", "MERITS", "DEMERITS", "HOUSE POINTS"]];
     houses.forEach((h, i) => out.push([i + 1, h.house, h.students, h.merits, h.demerits, h.points]));
-    return sheetXml(out, ["A1:F1"], [10, 26, 11, 11, 11, 14], (i, j) => i === 0 ? 1 : i === 2 ? 4 : i > 2 ? 5 : 0)
+    return sheetXml(out, ["A1:F1"], [10, 26, 11, 11, 11, 14], (i, j) => i === 0 ? 1 : i === 2 ? 4 : i > 2 ? (j === 1 ? hx(houses[i - 3]?.house) : 5) : 0)
       .replace(/<pane[^>]*\/>/, "");
   }
   // tiny store-only zip writer
@@ -228,5 +232,5 @@
     return zip(files);
   }
 
-  window.VIRTUS = { CATS, SHORT, HOUSES, HOUSE_COLOUR, LEVELS, DEMERITS: D, MERITS: M, RESTORE, LADDER, AWARDS, step, award, workbook };
+  window.VIRTUS = { CATS, SHORT, HOUSES, HOUSE_COLOUR, HOUSE_TEXT, LEVELS, DEMERITS: D, MERITS: M, RESTORE, LADDER, AWARDS, step, award, workbook };
 })();

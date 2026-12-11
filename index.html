@@ -730,13 +730,12 @@ const vtLevel = (k, l) => (VIRTUS.LEVELS[k].find((x) => x[0] === l) || [l, "Leve
 function vtBanner(sub) {
   return `<div class="vt-banner"><img src="crest.png" alt=""><div><b>VIRTUS</b><br><span>Courage, Excellence · ${esc(sub)}</span></div></div>`;
 }
-// VIRTUS access: the administrator and Deans of Discipline work with every class; other staff only with classes assigned to them
+// VIRTUS access: form teachers -> their form class; Deans of Discipline and the administrator -> every Form
 function vtClasses() {
   if (isAdmin() || isDean()) return S.look.classes;
-  const ids = new Set(myTeaching().map((t) => t.class_id));
-  S.look.classes.forEach((c) => { if (isFT(c)) ids.add(c.id); });
-  return S.look.classes.filter((c) => ids.has(c.id));
+  return S.look.classes.filter((c) => isFT(c));
 }
+const vtScope = () => isAdmin() || isDean() ? "all Forms" : "your form class";
 function vtEvent(e, opts = {}) {
   const k = e.kind, r = e.status === "restored";
   return `<div class="vt-ev ${k} ${r ? "restored" : ""}"><div class="h"><div><span class="pts ${r ? "r" : k === "merit" ? "m" : "d"}">${k === "merit" ? "+" : "−"}${e.points}</span>
@@ -764,7 +763,7 @@ async function viewVirtus() {
 }
 async function vtRecord(bar) {
   const mine = vtClasses();
-  if (!mine.length) return shell(`${vtBanner("Record a merit or demerit")}${bar}<div class="empty">No classes are assigned to you yet, so you can't record merits or demerits. The administrator assigns classes in Admin → Teaching assignments (or makes you a form teacher). Deans of Discipline can record for every class.</div>`);
+  if (!mine.length) return shell(`${vtBanner("Record a merit or demerit")}${bar}<div class="empty">VIRTUS is used by form teachers for their own form class. You aren't a form teacher, so there's nothing to record here. To report a merit or a concern about a student, speak to her form teacher or use Report to Dean. (The administrator sets form teachers in Admin → Classes.)</div>`);
   const st = S.sub.vr || (S.sub.vr = { k: "merit", c: mine[0].id, l: 1, cat: VIRTUS.CATS[0] });
   if (!mine.some((c) => c.id === st.c)) st.c = mine[0].id;
   const studs = st.c ? await rpc("slms_class_students", { p_class: st.c }) : [];
@@ -776,7 +775,7 @@ async function vtRecord(bar) {
   shell(`${vtBanner("Record a merit or demerit")}${bar}
     <form class="card" id="vf"><div class="row" style="align-items:center;margin-bottom:12px"><div class="vt-k"><button type="button" data-vk="merit" class="merit ${st.k === "merit" ? "on" : ""}">＋ Merit</button><button type="button" data-vk="demerit" class="demerit ${st.k === "demerit" ? "on" : ""}">− Demerit</button></div>
       <span class="muted">${st.k === "merit" ? "Catch them being good: merits also earn points for her House." : "Every demerit comes with a restorative step, and can be restored once she makes amends."}</span></div>
-    <div class="row"><label>Class${isAdmin() || isDean() ? " (all classes)" : " (your assigned classes)"}<select id="vc">${mine.map((c) => opt(c.id, c.name, c.id === st.c)).join("")}</select></label>
+    <div class="row"><label>Class (${esc(vtScope())})<select id="vc">${mine.map((c) => opt(c.id, c.name, c.id === st.c)).join("")}</select></label>
       <label>Find a student<input id="vq" placeholder="Type a name…"></label></div>
     <div class="row" style="justify-content:space-between"><span class="muted">Tick one or more students${st.k === "merit" ? " (e.g. a whole group that helped)" : ""}.</span><span class="muted"><a href="#" id="vall">Select all</a> · <a href="#" id="vnone">Clear</a> · <b id="vn">0</b> selected</span></div>
     <div class="vt-stu">${studs.map((u) => `<label data-n="${esc(u.full_name.toLowerCase())}"><input type="checkbox" name="s" value="${u.id}"> ${esc(u.full_name)}</label>`).join("") || `<span class="muted">No students in this class.</span>`}</div>
@@ -819,7 +818,7 @@ async function vtRecord(bar) {
 }
 async function vtSheet(bar) {
   const classes = vtClasses();
-  if (!classes.length) return shell(`${vtBanner("Class sheet")}${bar}<div class="empty">No classes are assigned to you. Form teachers, subject teachers and Deans see their own classes here. You can still record merits and demerits for any student.</div>`);
+  if (!classes.length) return shell(`${vtBanner("Class sheet")}${bar}<div class="empty">VIRTUS is used by form teachers for their own form class, and by the Deans of Discipline and the administrator for all Forms.</div>`);
   const st = S.sub.vs || (S.sub.vs = { c: classes[0].id, term: currentTerm() });
   if (!classes.some((c) => c.id === st.c)) st.c = classes[0].id;
   const rows = await rpc("slms_virtus_class", { p_class: st.c, p_term: st.term });
@@ -828,7 +827,7 @@ async function vtSheet(bar) {
     <div class="card noprint"><div class="row"><label>Class<select id="vsc">${classes.map((c) => opt(c.id, c.name, c.id === st.c)).join("")}</select></label>
       <label>Term<select id="vst">${termOptions().map((t) => opt(t, t, t === st.term)).join("")}</select></label>
       <button class="btn gold" id="vx">Export class to Excel</button>${classes.length > 1 ? `<button class="btn ghost" id="vxa">Export all ${classes.length} classes</button>` : ""}<button class="btn ghost" onclick="print()">Print</button></div></div>
-    <div class="card"><h3>${esc(cls(st.c)?.name)} · ${esc(st.term)}</h3><p class="muted" style="margin-top:0">Points this term. Restored demerits don't count. Click a name to see her record${isAdmin() || isDean() || isFT(cls(st.c)) ? " and restore demerits" : ""}.</p>
+    <div class="card"><h3>${esc(cls(st.c)?.name)} · ${esc(st.term)}</h3><p class="muted" style="margin-top:0">Points this term. Restored demerits don't count. Click a name to see her record and restore demerits.</p>
     <div class="tw"><table><tr><th>Student</th><th>House</th><th>Demerits L1</th><th>Demerits L2</th><th>Demerits L3–5</th><th>Merits L1</th><th>Merits L2</th><th>Merits L3–5</th><th>Restored</th><th>Net</th><th>Step / Award</th></tr>
     ${rows.map((r) => { const d1 = sum(r, "demerit1"), d2 = sum(r, "demerit2"), d3 = sum(r, "demerit3") + sum(r, "demerit4") + sum(r, "demerit5"), m1 = sum(r, "merit1"), m2 = sum(r, "merit2"), m3 = sum(r, "merit3") + sum(r, "merit4") + sum(r, "merit5"), net = m1 + m2 + m3 - d1 - d2 - d3, s = VIRTUS.step(r.demerits), a = VIRTUS.award(r.merits);
       return `<tr><td><a href="#" data-vstu="${r.id}"><b>${esc(r.full_name)}</b></a></td><td>${hchip(r.house)}</td><td class="c">${d1 || ""}</td><td class="c">${d2 || ""}</td><td class="c">${d3 ? `<span class="step">${d3}</span>` : ""}</td>
@@ -860,7 +859,7 @@ async function vtFollow(bar) {
   const rows = await rpc("slms_virtus_followup", { p_term: term });
   shell(`${vtBanner("Follow-up: correction ladder and commendations")}${bar}
     <div class="card noprint"><div class="row"><label style="max-width:260px">Term<select id="vft">${termOptions().map((t) => opt(t, t, t === term)).join("")}</select></label></div>
-      <p class="muted" style="margin:0">Students in ${isAdmin() || isDean() ? "the whole school" : "your assigned classes"} with 10 or more demerit points this term or a Level 3–5 demerit, and students to commend for a Level 3–5 merit. Restoring demerits after the student makes amends moves her back down the ladder.</p></div>
+      <p class="muted" style="margin:0">Students in ${esc(vtScope())} with 10 or more demerit points this term or a Level 3–5 demerit, and students to commend for a Level 3–5 merit. Restoring demerits after the student makes amends moves her back down the ladder.</p></div>
     ${(() => { const dem = rows.filter((r) => r.demerits >= 10 || r.level3 > 0), com = rows.filter((r) => (r.top_merit || 0) >= 3);
       return `<div class="card"><h3>Correction ladder</h3>${dem.length ? `<div class="tw"><table><tr><th>Student</th><th>Class</th><th>House</th><th>Demerits</th><th>Merits</th><th>Highest level</th><th>Step</th><th>What happens next</th></tr>
       ${dem.map((r) => { const s = VIRTUS.step(r.demerits || 0), tl = r.top_demerit || 0; return `<tr><td><a href="#" data-vstu="${r.id}"><b>${esc(r.full_name)}</b></a></td><td>${esc(r.class || "")}</td><td>${hchip(r.house)}</td>
@@ -891,8 +890,8 @@ function vtGuide(bar) {
       <td>${ex.map((x) => `${esc(x[2])} <span class="muted">(${x[3]} pt${x[3] > 1 ? "s" : ""} · Handbook: ${esc(x[4])})</span>`).join("<br>")}</td></tr>`; }).join("")}</table></div>`;
   shell(`${vtBanner("Guide")}${bar}
     <div class="card"><h3>VIRTUS: Courage, Excellence</h3><p>VIRTUS (Latin for courage and excellence) is the College's merit and demerit system. It uses the school's Merit-Demerit sheet (the 8 categories, Order Marks and Conduct Marks, 1–5 points) and takes every behaviour and level from the <b>Student Handbook</b>: Uniforms, Discipline &amp; Conduct, Assembly Rules, Medical Emergencies and the Student and Parent responsibilities. The handbook's consequences set the levels: what it says brings automatic suspension is Level 4, and what it says may bring expulsion or law enforcement is Level 5, in line with the National School Code of Conduct. Merits reward the values the handbook asks of every student: respect, responsibility, integrity, courtesy, productivity and performance, with the Carmelite values of prayer, community and service. It follows our Carmelite ethos: every demerit comes with a restorative step, and a demerit can be <b>restored</b> (taken off her total) once she has made amends. Merits are given generously and earn points for her House.</p>
-    <ul><li><b>Who can record:</b> teachers record for the classes assigned to them (subject teacher or form teacher). Deans of Discipline and the administrator can record for every class.</li>
-    <li><b>Who can restore:</b> form teachers and Deans restore Level 1–2 demerits; only a Dean or the administrator restores Level 3; only the administrator (Principal's office) restores Level 4–5.</li>
+    <ul><li><b>Who can record:</b> form teachers record for their own form class. The Deans of Discipline (Form 1 Ms. Hamilton, Form 2 Mrs. Moonian-Bridgelal, Form 3 Ms. Timothy, Form 4 Mrs. Fernandez-Abraham, Form 5 Mrs. Browne-Elie) and the administrator can see and record for all Forms.</li>
+    <li><b>Who can restore:</b> the form teacher or a Dean restores Level 1–2 demerits; only a Dean or the administrator restores Level 3; only the administrator (Principal's office) restores Level 4–5.</li>
     <li>Level 3–5 demerits go to the Dean's Desk automatically (Levels 4–5 as urgent). Level 3–5 merits appear under Follow-up → Commendations.</li>
     <li>Students and parents see every merit and demerit, the comment and the restorative step in their portal.</li></ul></div>
     <div class="card"><h3>Merit levels</h3>${lvTable("merit")}</div>
@@ -1021,7 +1020,7 @@ async function viewAdmin() {
   const users = await rpc("slms_admin_users"); S.look = await rpc("slms_lookups");
   const staff = users.filter((u) => ["teacher", "hod", "admin"].includes(u.role));
   const depts = S.look.departments;
-  const tabs = [["users", "Staff accounts"], ["students", "Students"], ["parents", "Parents"], ["classes", "Classes"], ["subjects", "Subjects"], ["enrol", "Subject classes"], ["assign", "Teaching assignments"], ["check", "Attendance check"], ["backup", "Backup & data"]];
+  const tabs = [["users", "Staff accounts"], ["students", "Students"], ["parents", "Parents"], ["classes", "Classes & form teachers"], ["subjects", "Subjects"], ["enrol", "Subject classes"], ["assign", "Teaching assignments"], ["check", "Attendance check"], ["backup", "Backup & data"]];
   let body = "";
   if (tab === "users" || tab === "students") {
     const isStu = tab === "students";
@@ -1036,7 +1035,7 @@ async function viewAdmin() {
         <label>Role<select name="r">${opt("teacher", "Teacher")}${opt("hod", "Head of Department")}${opt("admin", "Administrator")}</select></label>
         <label>Department<input name="d" list="dl" placeholder="Mathematics & Science"><datalist id="dl">${depts.map((d) => opt(d, d)).join("")}</datalist></label></div>
         <div><span class="muted" style="font-weight:600">Dean of Discipline for:</span> ${[1, 2, 3, 4, 5, 6].map((n) => `<label style="display:inline-flex;flex-direction:row;gap:4px;align-items:center;margin-right:10px"><input type="checkbox" name="dn" value="${n}" style="width:auto"> Form ${n}</label>`).join("")}
-        <span class="muted">(leave unticked if not a Dean. Deans can record VIRTUS merits and demerits for every class.)</span></div>
+        <span class="muted">(leave unticked if not a Dean. Deans see and record VIRTUS for all Forms; the Dean's Desk still sorts reports by her form.)</span></div>
         <button class="btn">Create account</button></form>`}
       <div class="card"><div class="row" style="justify-content:space-between"><h3>${isStu ? "Students" : "Staff"} (${shown.length})</h3>
       ${isStu ? `<label style="max-width:240px">Filter by class<select id="stuc">${opt("", "All classes")}${S.look.classes.map((c) => opt(c.id, c.name, c.id === fc)).join("")}</select></label>` : ""}</div>
@@ -1048,7 +1047,7 @@ async function viewAdmin() {
     body = `<form class="card" id="nc"><h3>Add a class</h3><div class="row"><label>Class name<input name="n" required placeholder="1 Hope"></label>
       <label>Form<select name="f">${[1, 2, 3, 4, 5, 6].map((n) => opt(n, "Form " + n)).join("")}</select></label>
       <label>Form teacher (optional)<select name="t">${opt("", "—")}${staff.map((u) => opt(u.id, u.full_name)).join("")}</select></label></div><button class="btn">Add class</button></form>
-      <div class="card"><div class="tw"><table><tr><th>Class</th><th>Form</th><th>Form teacher</th><th>Second form teacher</th><th>Students</th><th></th></tr>
+      <div class="card"><h3>Form teachers</h3><p class="muted" style="margin-top:0">Choose up to two form teachers for each class; changes save straight away. Form teachers see and record VIRTUS merits and demerits for their own form class only, take the morning register and see its reports. The Deans of Discipline (set in Staff accounts → Edit → Dean for) and the administrator see all Forms.</p><div class="tw"><table><tr><th>Class</th><th>Form</th><th>Form teacher</th><th>Second form teacher</th><th>Students</th><th></th></tr>
       ${S.look.classes.map((c) => `<tr><td>${esc(c.name)}</td><td>${c.form}</td><td><select data-ft="${c.id}">${opt("", "—")}${staff.map((u) => opt(u.id, u.full_name, u.id === c.form_teacher_id)).join("")}</select></td>
         <td><select data-ft2="${c.id}">${opt("", "—")}${staff.map((u) => opt(u.id, u.full_name, u.id === c.form_teacher2_id)).join("")}</select></td>
         <td>${users.filter((u) => u.class_id === c.id && u.role === "student").length}</td><td><button class="btn sm red" data-dc="${c.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="6">No classes yet.</td></tr>`}</table></div></div>`;
@@ -1079,7 +1078,7 @@ async function viewAdmin() {
       <label>Teacher<select name="t" required>${opt("", "Choose…")}${teachers.map((u) => opt(u.id, u.full_name)).join("")}</select></label>
       <label>Class<select name="c" required>${opt("", "Choose…")}${S.look.classes.map((c) => opt(c.id, c.name)).join("")}</select></label>
       <label>Subject<select name="s" required>${opt("", "Choose…")}${S.look.subjects.map((s) => opt(s.id, s.name)).join("")}</select></label></div><button class="btn">Assign</button></form>
-      <div class="card"><p class="muted" style="margin-top:0">Only the teachers assigned here (and each class's form teachers) can take attendance, enter CAP marks and record VIRTUS merits and demerits for a class. Deans of Discipline and the administrator can record VIRTUS for every class. Timetable days: click a day to switch it on or off. Attendance is due only on the blue days.</p>
+      <div class="card"><p class="muted" style="margin-top:0">Only the teachers assigned here (and each class's form teachers) can take attendance and enter CAP marks for a class. VIRTUS merits and demerits are recorded by form teachers for their own form class (set them in Classes &amp; form teachers), and by the Deans of Discipline and the administrator for all Forms. Timetable days: click a day to switch it on or off. Attendance is due only on the blue days.</p>
       <div class="row noprint"><label>Show teacher<select id="taf">${opt("", "All teachers")}${teachers.map((u) => opt(u.id, u.full_name, u.id === S.sub.taf)).join("")}</select></label>
       <label>Show class<select id="tac">${opt("", "All classes")}${S.look.classes.map((c) => opt(c.id, c.name, c.id === S.sub.tac)).join("")}</select></label></div><div class="tw"><table><tr><th>Teacher</th><th>Class</th><th>Subject</th><th>Timetable days</th><th></th></tr>
       ${S.look.teaching.filter((t) => (!S.sub.taf || t.teacher_id === S.sub.taf) && (!S.sub.tac || t.class_id === S.sub.tac)).map((t) => ({ t, u: byId(users, t.teacher_id) })).sort((a, b) => (a.u?.full_name || "").localeCompare(b.u?.full_name || ""))

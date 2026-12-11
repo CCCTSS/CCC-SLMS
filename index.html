@@ -122,11 +122,11 @@ td.c{font-weight:700;text-align:center;white-space:nowrap}.done{color:var(--ok)}
 <body>
 <div id="app"></div>
 <div id="toast" role="status"></div>
-<script src="capsheet-template.js?v=202612111133"></script>
-<script src="capsheet.js?v=202612111133"></script>
-<script src="lessonplan-template.js?v=202612111133"></script>
-<script src="lessonplan.js?v=202612111133"></script>
-<script src="virtus.js?v=202612111133"></script>
+<script src="capsheet-template.js?v=202612111147"></script>
+<script src="capsheet.js?v=202612111147"></script>
+<script src="lessonplan-template.js?v=202612111147"></script>
+<script src="lessonplan.js?v=202612111147"></script>
+<script src="virtus.js?v=202612111147"></script>
 <script>
 "use strict";
 /* ---------- settings (publishable key is safe to include; all access is checked in the database) ---------- */
@@ -196,7 +196,7 @@ const emptyRoster = (sid) => { const x = subj(sid); return sid && x && !x.core
   ? `No students have been added to the ${esc(x.name)} subject class yet. The administrator adds them in Admin → Subject classes.`
   : `No students are in this class yet.`; };
 // a Dean works with every class in her form, like the form teacher
-const deanForms = () => S.roles?.dean_forms || [];
+const deanForms = () => (S.roles?.dean_forms && S.roles.dean_forms.length ? S.roles.dean_forms : S.me?.dean_forms) || [];
 const isDeanOf = (c) => !!c && deanForms().includes(c.form);
 function myTeaching() { return (S.look?.teaching || []).filter((t) => isAdmin() || t.teacher_id === S.me.id || isDeanOf(cls(t.class_id))); }
 function mySubjects() {
@@ -1716,7 +1716,7 @@ function wirePlanSearch(id) {
 const DEAN_CATS = ["Behaviour", "Uniform / grooming", "Lateness", "Attendance", "Bullying", "Safety / welfare", "Academic", "Other"];
 const DSTAT = { new: "New", in_progress: "In progress", resolved: "Resolved" };
 const DPILL = { new: "submitted", in_progress: "needs_changes", resolved: "reviewed" };
-const isDean = () => isAdmin() || !!(S.roles && S.roles.dean_forms && S.roles.dean_forms.length);
+const isDean = () => isAdmin() || deanForms().length > 0;
 function deanItem(r, desk) {
   return `<div class="item" style="${r.urgent && r.status !== "resolved" ? "border-left:5px solid var(--bad)" : ""}"><div class="h"><div>
     ${r.urgent ? `<span class="pill needs_changes">Urgent</span> ` : ""}<span class="pill">${esc(r.category)}</span> <b>${esc(r.student || "Whole class / no single student")}</b>
@@ -1781,7 +1781,7 @@ const VIEWS = { dean: viewDeanReport, desk: viewDeanDesk, notices: viewNotices, 
 const _go = go; go = function (tab, keep) { if (tab !== S.tab && !keep) { S.sub.newForm = false; S.sub.edit = null; } _go(tab); };
 
 /* ---------- updates: if GitHub has a newer version than this page, reload once to get it ---------- */
-const BUILD = "202612111133";
+const BUILD = "202612111147";
 (async () => {
   try {
     const txt = await (await fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" })).text();
